@@ -13,10 +13,12 @@ Referencia breve para continuar el desarrollo sin reconstruir el estado del proy
 
 | ID | Herramienta | Archivos principales |
 |---|---|---|
-| `armaps` | ArMAPS | `Web/ArMAPS/index.html`, `app.js`, `styles.css` |
-| `utm-converter` | Conversor UTM | `Web/Utilities/index.html`, `app.js`, `styles.css` |
-| `tran-all` | Transformación de coordenadas INEGI | `Web/TRAN-ALL/index.html`, `app.js`, `styles.css` |
-| `cem-elevation` | Consulta de elevaciones CEM | `Web/CEM/index.html`, `styles.css` |
+| `armaps` | ArMAPS | `Web/ArMAPS/index.html`, `app.js`, `styles.css` (vacío; estilos en `css/shparro.css`) |
+| `utm-converter` | Conversor UTM | `Web/Utilities/index.html`, `app.js`, `styles.css` (vacío; estilos en `css/shparro.css`) |
+| `tran-all` | Transformación de coordenadas INEGI | `Web/TRAN-ALL/index.html`, `app.js`, `styles.css` (vacío; estilos en `css/shparro.css`) |
+| `cem-elevation` | Consulta de elevaciones CEM | `Web/CEM/index.html`, `styles.css` (vacío; estilos en `css/shparro.css`) |
+| `field-notes` | Notas de campo | `Web/NOTES/index.html`, `app.js`, `styles.css` (vacío; estilos en `css/shparro.css`) |
+| `table-extract` | Extractor de tablas | `Web/TABLE-EXTRACT/index.html`, `app.js`, `styles.css` (vacío; estilos en `css/shparro.css`) |
 
 ## Decisiones de interfaz móvil
 
@@ -51,10 +53,13 @@ Referencia breve para continuar el desarrollo sin reconstruir el estado del proy
 ## Estilo y mantenimiento
 
 - La guía visual está en [docs/design-guide.md](design-guide.md).
+- Todo el CSS vive en [css/shparro.css](../css/shparro.css): tokens, shell, widgets compartidos y layouts scoped por herramienta.
+- La shell usa `body.shell-app`; cada página de herramienta enlaza `../../css/shparro.css` y usa su `body.tool-*`. El CSS de la shell no se hereda dentro del iframe.
+- Los seis `Web/*/styles.css` están vacíos por diseño; no volver a agregar reglas ahí.
+- Para markup nuevo, reutilizar la API `.sp-*` descrita en la guía. Mantener layouts únicos bajo el scope de su herramienta; no convertirlos en widgets sin reutilización real.
 - Usar `apply_patch` para editar archivos.
 - Validar cambios responsivos en aproximadamente 390 px y escritorio en aproximadamente 1280 px.
 - Ejecutar `git diff --check` después de editar.
-- Antes de modificar código, preguntar al usuario lo necesario para confirmar alcance o decisiones ambiguas.
 - No modificar el layout de escritorio cuando el requerimiento sea móvil.
 
 ## Validación rápida

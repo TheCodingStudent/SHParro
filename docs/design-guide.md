@@ -1,194 +1,157 @@
 # Guía de diseño visual e interacción de SHParro
 
-Esta guía define la filosofía visual y de interacción vigente de SHParro. Es la referencia para la shell principal y para las herramientas integradas dentro de [Web/](../Web/).
+Fuente canónica para implementar, revisar y continuar el diseño visual de SHParro. Las decisiones aquí descritas priorizan la homogeneidad entre la shell y todas las herramientas.
+
+## Inicio rápido para futuras sesiones
+
+Antes de cambiar la interfaz:
+
+1. Lee esta guía y luego inspecciona la sección pertinente de [css/shparro.css](../css/shparro.css).
+2. Identifica la clase del `body` y el HTML de la pantalla en `index.html`; las herramientas se ejecutan como páginas independientes y también dentro de un iframe.
+3. Reutiliza un widget existente. No agregues otro componente compartido si el catálogo cubre el caso.
+4. Mantén en `css/shparro.css` todo estilo visual. Los `Web/*/styles.css` existen por compatibilidad y deben permanecer vacíos.
+5. Valida la herramienta directamente y desde la shell, en escritorio y alrededor de 390 px de ancho.
+
+Si una regla nueva parece contradecir esta guía, inspecciona primero los patrones actuales y sus excepciones. No dupliques ni migres masivamente componentes sin necesidad para el cambio solicitado.
 
 ## 1. Filosofía de producto
 
-SHParro debe sentirse como una herramienta geoespacial técnica, clara y tranquila: precisa sin parecer industrial, visualmente ligera y directa en cada tarea.
+SHParro es una herramienta geoespacial técnica, clara y tranquila: precisa sin parecer industrial, visualmente ligera y directa en cada tarea.
 
-Cada interacción debe favorecer al menos una de estas cualidades:
+- **Comprensión:** se entiende qué se ve, qué está activo y qué ocurrirá después.
+- **Continuidad:** navegación con contexto y sin saltos innecesarios.
+- **Eficiencia:** acciones frecuentes, próximas y con nombres claros.
+- **Confianza:** estados, errores y límites expresados con texto, no sólo con color.
+- **Calma:** movimiento y profundidad sólo cuando ayudan a entender la interfaz.
 
-- **Comprensión:** el usuario sabe qué está viendo, qué está activo y qué ocurrirá después.
-- **Continuidad:** la navegación conserva el contexto y evita recargas o saltos innecesarios.
-- **Eficiencia:** las acciones frecuentes están cerca, tienen nombres claros y requieren pocos pasos.
-- **Confianza:** los estados, errores, resultados y límites se comunican sin depender sólo del color.
-- **Calma:** el movimiento, el blur y la profundidad ayudan a entender la interfaz; no son decoración.
+## 2. Arquitectura de la experiencia y estilos
 
-## 2. Arquitectura de la experiencia
+La shell principal de [index.html](../index.html) ofrece inicio, búsqueda, menús, estado de conexión y carga de herramientas mediante iframe. Las herramientas se registran en [tools.json](../tools.json) y sus páginas están en [Web/](../Web/).
 
-La shell principal en [index.html](../index.html) proporciona:
+### Fuente única de estilos
 
-- Inicio y búsqueda de herramientas.
-- Menús Archivo y Herramientas.
-- Estado de conexión.
-- Carga integrada mediante iframe.
-- Rutas profundas con `#tool=<id>`.
-- Regreso a la herramienta anterior sin perder contexto cuando sea posible.
+- [css/shparro.css](../css/shparro.css) es la fuente de verdad para tokens, shell, widgets y estilos específicos de cada herramienta.
+- La shell carga `./css/shparro.css`; cada herramienta carga `../../css/shparro.css`.
+- Cada documento tiene una clase en `body`: `shell-app`, `tool-armaps`, `tool-cem`, `tool-notes`, `tool-table-extract`, `tool-tran-all` o `tool-utilities`.
+- El CSS de la shell no se hereda en un iframe. Cada HTML de herramienta debe enlazar el archivo compartido directamente, para funcionar tanto integrada como independiente.
+- Los selectores de layout y comportamiento visual específicos deben estar bajo `body.tool-*`. No escribas reglas nuevas en los CSS locales vacíos ni añadas selectores globales que alcancen páginas de herramientas.
+- Dentro del CSS central, conserva las secciones existentes: base/tokens, shell, layouts de herramienta con scope y biblioteca compartida. Antes de insertar reglas, comprueba el orden de cascada y las reglas compartidas para evitar overrides accidentales.
 
-Las herramientas se registran en [tools.json](../tools.json) y viven en [Web/](../Web/). Cada herramienta puede tener su propio layout, pero debe respetar esta guía en responsive, legibilidad, foco y tratamiento de acciones.
+La shell conserva navegación/rutas `#tool=<id>` y los iframes montados cuando sea posible. Los menús Archivo y Herramientas se cierran al seleccionar fuera, incluso dentro del iframe, y con `Escape`.
 
-Los menús de la shell deben cerrarse al seleccionar cualquier zona externa, incluido el contenido del iframe. `Escape` debe cerrar primero la superficie activa.
+## 3. Lenguaje visual
 
-## 3. Lenguaje visual vigente
+### Tono y paleta
 
-### Tono
+La interfaz actual combina canvas marfil, superficies claras, texto carbón e índigo. Mantén este lenguaje existente; evita introducir un azul alternativo o una nueva paleta por herramienta.
 
-La interfaz actual es clara, material y contenida. Combina superficies blancas translúcidas, fondos gris muy claro, bordes sutiles, blur y sombras moderadas. El resultado debe sentirse cercano a una herramienta nativa moderna, no a un dashboard saturado.
-
-### Paleta base
-
-| Token | Uso | Valor de referencia |
+| Token CSS | Uso | Valor actual |
 |---|---|---|
-| `--canvas` / `--bg` | Fondo general | `#ebe5dc` |
-| `--surface` / `--panel` | Tarjetas y superficies | `rgba(255,255,255,.82–.84)` |
-| `--surface-raised` / `--raised` | Controles elevados | `#f5f1eb` |
-| `--ink` / `--text` | Texto principal | `#2d2d2d` |
-| `--muted` | Texto secundario | `#6f6f6f` |
+| `--canvas` | Fondo general | `#ebe5dc` |
+| `--surface`, `--surface-solid` | Tarjetas y superficies | blanco translúcido / `#fffdf9` |
+| `--surface-raised` | Controles elevados | `#f5f1eb` |
+| `--ink` | Texto principal | `#2d2d2d` |
+| `--muted`, `--quiet` | Texto secundario | `#6f6f6f`, `#929292` |
 | `--line` | Bordes y separadores | `rgba(45,45,45,.16)` |
-| `--accent` | Acción y foco | `#414b99` |
-| `--info` / `--cyan` | Información técnica | `#9a9a9a` |
-| `--warning` | Alerta o estado crítico | `#ff4b48` |
+| `--accent` | Acción, selección y foco | `#414b99` |
+| `--success` | Estado satisfactorio | `#366b50` |
+| `--warning` | Alerta/error | `#ff4b48` |
+| `--radius-card`, `--radius-control` | Radios compartidos | `16px`, `10px` |
 
-El azul identifica acciones, selección y foco. No debe convertirse en una superficie dominante. Los mensajes de advertencia o error deben incluir texto y no depender sólo del color.
+Usa tokens existentes en lugar de copiar valores. El color no debe ser el único indicador de estado. No introduzcas blur o sombras si no mejoran la separación; contraste primero.
 
-### Tipografía
+### Tipografía y materiales
 
-- Interfaz: `Segoe UI Variable`, `Segoe UI`, sans-serif.
-- Coordenadas, códigos y valores técnicos: `Consolas`, monospace.
-- Títulos: peso medio, tamaño contenido y poco tracking.
-- Texto auxiliar: breve, con contraste suficiente y `line-height` cómodo.
-- Mayúsculas completas: sólo para etiquetas pequeñas, categorías o metadatos.
+- Interfaz: `"Segoe UI Variable"`, `"Segoe UI"`, Inter, sans-serif.
+- Coordenadas y valores técnicos: Consolas/monospace.
+- Canvas claro; tarjetas con borde fino, radio generoso y sombra moderada.
+- Toolbar y menús pueden usar translucidez/blur con contraste suficiente.
+- En el conversor UTM, la superficie del datum permanece sin sombra.
 
-## 4. Materiales y profundidad
+## 4. Catálogo de widgets compartidos
 
-- **Canvas:** fondo claro sólido o con un gradiente radial muy sutil.
-- **Tarjetas:** fondo blanco translúcido, borde tenue, radio generoso y sombra corta.
-- **Toolbar y menús:** superficie translúcida con blur para separar el contenido posterior.
-- **Dynamic island:** superficie compacta, clara y táctil para controles móviles persistentes.
-- **Contenido de herramienta:** puede usar su propio sistema de tarjetas, pero debe conservar contraste y jerarquía.
+Las clases `sp-*` son la API para markup nuevo. Sus estilos viven en la sección **Shared widget library** de `css/shparro.css`.
 
-Usar `backdrop-filter` sólo cuando ayude a separar capas. El blur no sustituye el contraste. No apilar varias superficies translúcidas sin una diferencia clara de profundidad.
+| Widget | Clases | Uso |
+|---|---|---|
+| Botón | `.sp-button` + `--primary`, `--secondary`, `--quiet`, `--danger` o `--compact` | Acción etiquetada. Usa `.sp-button.sp-button--icon` sólo para iconos inequívocos con nombre accesible. |
+| Campo | `.sp-field` con un control `.sp-control` | Etiqueta y control de formulario. |
+| Superficie | `.sp-card`, `.sp-toolbar` | Contenido agrupado y barra de acciones. |
+| Navegación | `.sp-tabs` con `.sp-tab` | Pestañas; refleja selección con `aria-selected="true"` o `aria-current="true"`. |
+| Badge | `.sp-badge` con `--success`, `--warning` o `--error` | Estado compacto o metadato. |
+| Aviso | `.sp-notice` con `--success`, `--warning` o `--error` | Mensaje con contexto; el texto explica el estado. |
+| Estado | `.sp-status` con `--success`, `--warning` o `--error` | Resultado, disponibilidad o error en línea. |
+| Estado vacío | `.sp-empty-state` | Explica por qué no hay contenido y cuál es el siguiente paso. |
+| Tabla | `.sp-table-wrap` > `.sp-table`; `.sp-table-actions` | Tabla con scroll interno y grupo de acciones. |
+| Toast | `.sp-toast-region` > `.sp-toast` | Confirmación temporal; errores con `.sp-toast--error`. `.toast-region` sigue disponible como alias. |
 
-Las sombras deben ser moderadas. El recuadro de datum del conversor UTM es una excepción intencional: no tiene sombra para mantener una apariencia más ligera.
+Los nombres antiguos de componentes siguen estilizados como aliases para no obligar a reescribir todo el markup en un solo cambio. Al modificar una pantalla existente, migra sólo los componentes que toques; no mantengas dos estilos nuevos paralelos para el mismo patrón.
 
-## 5. Componentes
+### Regla estricta para crear widgets
 
-### Tarjetas
+1. Busca primero en este catálogo y en los aliases existentes.
+2. Crea un widget compartido sólo si el patrón se repite en al menos dos herramientas/pantallas o si una necesidad real de accesibilidad/estado complejo lo justifica.
+3. Una diferencia de contenido no justifica un nuevo widget ni un modificador. Añade variantes sólo si cambian comportamiento o significado visual de forma consistente.
+4. Mantén patrones únicos como controles específicos del mapa de ArMAPS o diálogos dentro de sus reglas `body.tool-armaps ...`; centralizado no significa que todo sea un widget.
+5. Reutiliza tokens y no cambies el layout de una herramienta como efecto colateral de un widget.
 
-Estados mínimos:
+## 5. Reglas de interacción y accesibilidad
 
-- `default`: superficie clara, borde sutil y sombra discreta.
-- `hover`: cambio ligero de borde o fondo; no depender de hover en móvil.
-- `pressed`: respuesta breve mediante escala o cambio de fondo.
-- `focused`: anillo visible de teclado.
-- `disabled/error`: menor contraste, pero texto todavía legible.
-
-### Botones y controles
-
-- Acción primaria: azul sólido y texto blanco.
-- Acción secundaria: superficie elevada y borde tenue.
-- Iconos: sólo cuando el significado sea evidente o exista `aria-label`.
-- En móvil: aproximadamente `36–40px` de alto, según el contexto; deben seguir siendo cómodos para tocar sin ocupar espacio excesivo.
-- Texto de controles móviles: normalmente `10–12px`.
-- Inputs y selects móviles: aproximadamente `36px` de alto, con padding reducido y foco visible.
-- No usar `maxlength` sólo para resolver problemas visuales; reducir el ancho visual sin impedir valores válidos.
-
-### Búsqueda
-
-La búsqueda de herramientas debe estar disponible en escritorio y responder a `Ctrl/Cmd + K`. En móvil puede ocultarse cuando la herramienta está activa para ceder espacio al contenido.
-
-En ArMAPS, la búsqueda de capas vive en el dynamic island móvil. Las sugerencias sólo son visibles mientras existe una búsqueda activa, muestran como máximo tres opciones y permiten activar/desactivar o descartar una capa.
-
-### Menús
-
-Los menús Archivo y Herramientas deben tener blur suficiente para distinguirse del fondo. Se cierran al hacer clic o tocar fuera de ellos, incluido el iframe, y también con `Escape`.
+- Botones y controles deben nombrar su acción. Iconos solos necesitan `aria-label` o nombre accesible equivalente.
+- Conserva foco de teclado claramente visible; las pestañas comunican su selección también semánticamente.
+- Errores, advertencias, éxito y vacíos necesitan texto o semántica, no sólo color.
+- Usa `aria-live` para resultados/errores que aparecen dinámicamente cuando sea apropiado.
+- Mantén `prefers-reduced-motion`; nunca sacrifiques funcionalidad al reducir animaciones.
+- Prefiere `transform` y `opacity` para movimiento. `will-change` sólo durante movimiento activo.
+- No dependas de hover y no dispares acciones por arrastres accidentales.
+- No limites datos válidos (`maxlength`) para resolver un problema de ancho; controla el ancho visual.
 
 ## 6. Patrones específicos de herramientas
 
+Estas reglas son excepciones de layout, no widgets generales. Sus estilos continúan centralizados y scoped en `css/shparro.css`.
+
 ### ArMAPS
 
-- La sidebar de capas está colapsada por defecto en escritorio.
-- En móvil la sidebar y su botón lateral desaparecen por completo.
-- El dynamic island concentra búsqueda de lugares, zoom, basemap y ubicación.
-- La vista inicial móvil queda centrada en México; escritorio conserva su encuadre independiente.
-- El selector de basemap se cierra al seleccionar cualquier zona externa.
-- Las capas deben tener palabras clave útiles para fuente, tipo de servicio y temática, por ejemplo INEGI, WMS, vialidad o carretera.
+- Sidebar de capas colapsada por defecto en escritorio; en móvil desaparece con su botón lateral.
+- Dynamic island móvil concentra búsqueda de lugares, zoom, basemap y ubicación; la búsqueda de capas permanece como patrón específico.
+- Vista inicial móvil centrada en México; escritorio conserva su encuadre independiente.
+- El selector de basemap se cierra al seleccionar fuera.
+- Las capas tienen palabras clave útiles para fuente, tipo de servicio y temática.
 
 ### Conversor UTM
 
-- En escritorio se conservan las secciones de coordenadas individuales y hoja de coordenadas como tarjetas independientes.
-- En móvil ambas viven en una tarjeta con pestañas: “Coordenadas individuales” y “Hoja de coordenadas”.
-- El orden móvil es: título y subtítulo, datum de origen, tipo de conversión y contenido del conversor.
-- El datum de origen usa el lenguaje material de ArMAPS, pero sin sombra.
-- Las pestañas y botones deben conservar una escala compacta y táctil.
+- Escritorio conserva tarjetas independientes para coordenadas individuales y hoja de coordenadas.
+- En móvil ambas secciones viven en una tarjeta con pestañas.
+- Orden móvil: título/subtítulo, datum, tipo de conversión y contenido.
+- Datum sin sombra; pestañas y acciones compactas pero táctiles.
 
 ### Transformación INEGI
 
 - La sección de puntos originales se titula “Datos de entrada”.
-- La tabla móvil conserva formato tabular y usa desplazamiento horizontal interno, nunca overflow de la página.
-- Las columnas `ID`, `Este`, `Norte` y `Z` se alinean con entradas de máximo `12ch` visuales.
-- Los valores largos siguen siendo editables; el ancho visual no implica límite de caracteres.
+- La tabla móvil conserva formato tabular y desplazamiento horizontal interno.
+- Columnas `ID`, `Este`, `Norte` y `Z` alineadas con ancho visual de hasta `12ch`; no limitar los valores editables.
 
 ### CEM
 
-- Sus pestañas, formularios, tarjetas y acciones usan la misma escala móvil compacta.
-- Los resultados deben mantener una jerarquía clara entre consulta, estado, elevación y descargas.
+- Formularios, pestañas, superficies y acciones usan escala compartida.
+- Resultados separan consulta, estado, elevación y descargas.
 
 ## 7. Responsive
 
-### Escritorio
+- Breakpoint común: `max-width: 760px`; algunos detalles de tablas pueden usar `520px`.
+- Escritorio: grillas fluidas, espacio suficiente y herramienta ocupando el área disponible de la shell.
+- Móvil: una columna, acción principal accesible, controles táctiles normalmente de `36–40px`, textos de control de `10–12px`.
+- Reduce padding/escala con criterio; no reduzcas el contraste ni vuelvas difícil tocar controles.
+- No debe haber overflow horizontal del documento. Las tablas pueden desplazarse dentro de su propio contenedor.
+- No dependas de hover. Valida especialmente en unos `390px` y en escritorio alrededor de `1280px`.
 
-- Barra superior ligera y persistente.
-- Grillas fluidas y tarjetas con espacio suficiente.
-- La herramienta activa ocupa el área disponible dentro de la shell.
-- El contenido secundario conserva contraste bajo, pero legible.
+## 8. Checklist antes de terminar cambios visuales
 
-### Móvil
-
-- Una columna y prioridad visual clara.
-- Acciones principales al alcance del pulgar.
-- No depender de hover.
-- Reducir padding, tipografía y altura de controles sin volverlos difíciles de tocar.
-- Evitar overflow horizontal del documento.
-- Las tablas pueden desplazarse horizontalmente dentro de su propio recuadro.
-- Ocultar o colapsar elementos secundarios cuando compitan con la tarea principal.
-- Validar especialmente en aproximadamente `390px` de ancho.
-
-El breakpoint común es `max-width: 760px`; algunas tablas usan ajustes adicionales alrededor de `520px`.
-
-## 8. Movimiento y accesibilidad
-
-- La respuesta visual debe comenzar lo antes posible; la shell prioriza `pointerdown` para cerrar superficies y responder a gestos.
-- Las herramientas pueden usar `click` para acciones simples, siempre que la respuesta sea inmediata y accesible.
-- Usar `transform` y `opacity` para movimiento principal.
-- No crear transiciones que impidan cerrar o revertir una interacción.
-- Mantener `prefers-reduced-motion`: reducir escalas, desplazamientos y rebotes; conservar estados, foco y funcionalidad.
-- Todos los controles deben tener nombre accesible.
-- El foco debe permanecer visible y seguir el contenido activo.
-- Usar `aria-live` para resultados, estados y errores relevantes.
-- No activar una herramienta por un arrastre accidental.
-
-## 9. Convenciones de implementación
-
-- Mantener las rutas `#tool=<id>` y sincronizarlas con navegación del navegador.
-- Mantener los iframes montados cuando sea posible para evitar recargas innecesarias.
-- Preferir `transform: translate3d()` y `opacity` durante movimiento.
-- Usar `will-change` sólo durante movimiento activo.
-- Centralizar estados de navegación en la shell.
-- Mantener los estilos responsive dentro de los archivos de cada herramienta.
-- Usar `apply_patch` para editar archivos.
-- Antes de cambios ambiguos, confirmar el alcance y la decisión de diseño.
-
-## 10. Criterios de aceptación
-
-Una interacción está lista cuando:
-
-- La jerarquía visual es clara en móvil y escritorio.
-- Los botones y textos tienen escala adecuada para el viewport.
-- No hay overflow horizontal accidental.
-- La acción responde de forma perceptible y puede revertirse.
-- El foco de teclado es visible.
-- Los estados importantes tienen texto o semántica accesible.
-- `prefers-reduced-motion` sigue siendo funcional.
-- El layout de escritorio no cambia cuando el requerimiento es móvil.
-- La interfaz se siente precisa y física, pero nunca teatral.
+- [ ] Reutilicé el widget y los tokens existentes; no dupliqué un patrón.
+- [ ] Los estilos nuevos están en `css/shparro.css` y el layout específico está bajo el scope correcto.
+- [ ] La página carga estilos de forma independiente y dentro del iframe.
+- [ ] Revisé estados iniciales, activos, vacíos, error, foco y deshabilitados que correspondan.
+- [ ] Comprobé escritorio y móvil; no hay overflow horizontal accidental.
+- [ ] El contenido de estados sigue entendible sin depender sólo del color.
+- [ ] Respeta `prefers-reduced-motion`.
+- [ ] `git diff --check` no reporta errores.
