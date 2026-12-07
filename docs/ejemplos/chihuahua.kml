@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<kml xmlns="http://www.opengis.net/kml/2.2">
+  <Document>
+    <name>Prueba SHParro</name>
+    <Style id="rect">
+      <LineStyle><color>ff2a40b4</color><width>3</width></LineStyle>
+      <PolyStyle><color>332a40b4</color></PolyStyle>
+    </Style>
+    <Placemark>
+      <name>Chihuahua, Chihuahua</name>
+      <description>Rectangulo de prueba que cubre la ciudad de Chihuahua.</description>
+      <styleUrl>#rect</styleUrl>
+      <Polygon><outerBoundaryIs><LinearRing><coordinates>
+        -106.20,28.55,0 -105.95,28.55,0 -105.95,28.75,0 -106.20,28.75,0 -106.20,28.55,0
+      </coordinates></LinearRing></outerBoundaryIs></Polygon>
+    </Placemark>
+  </Document>
+</kml>

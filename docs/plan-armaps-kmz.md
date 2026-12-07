@@ -1,6 +1,6 @@
 # Plan: cargar KMZ/KML en ArMAPS
 
-Fecha: 2026-12-07 · Estado: **planeado**, sin fases ejecutadas.
+Fecha: 2026-12-07 · Estado: **en curso**. Fase 1 completada.
 
 Permitir cargar archivos KMZ y KML del usuario en ArMAPS y verlos sobre las capas de INEGI. Todo en el navegador, sin subir nada ni depender de JARVIS.
 
@@ -22,24 +22,10 @@ SHParro corre en el origen de JARVIS, y ese origen tiene `/api` **sin autenticac
 - `ExtendedData`/`SchemaData` se muestran como lista `sp-kv` **escapada** (es lo más útil de los export de ArcGIS/Civil3D).
 - Fixture malicioso en las pruebas (CDATA con `onerror` y `<script>`), verificando que no se ejecuta.
 
-## Fase 1: lector ZIP y parser KML (núcleo)
+## Fase 1: completada (2026-12-07)
+`assets/js/core/zip.js` (lector ZIP por EOCD, binario, infla stored/deflate con DecompressionStream) y `assets/js/core/kml.js` (KML→GeoJSON: Point/LineString/Polygon con huecos/MultiGeometry, estilos aabbggrr, StyleMap par normal, namespaces por nombre local, decodificación UTF-8→windows-1252). tran-all quedó intacto. Ejemplo para el usuario en `docs/ejemplos/chihuahua.kml` (rectángulo sobre la ciudad de Chihuahua).
 
-**`assets/js/core/zip.js`** — lector por EOCD, binario, sin dependencias. **No** reusar `unzipTextFiles` de tran-all (escanea `PK\x01\x02` por todo el archivo → falsos positivos dentro de PNG/JPEG; indexa por nombre base; decodifica todo como texto → corrompe binarios).
-- Buscar `PK\x05\x06` (EOCD) desde el final; leer offset y número de entradas del directorio central.
-- Recorrer el directorio central; inflar method 0 (stored) y 8 (deflate, con `DecompressionStream("deflate-raw")`).
-- Devolver `{ rutaCompleta: Uint8Array }`. El texto se decodifica aparte, a demanda.
-- tran-all queda intacto.
-
-**`assets/js/core/kml.js`** — KML (texto) → GeoJSON `FeatureCollection`.
-- **Namespaces:** buscar por nombre local con `getElementsByTagNameNS("*", ...)` (cubre `kml/2.2`, el viejo `earth.google.com` y archivos con prefijo `kml:`).
-- **Coordenadas:** las tuplas KML son `lon,lat[,alt]`; GeoJSON conserva ese orden (solo las llamadas a mano de Leaflet invierten).
-- **Geometría:** Point, LineString, Polygon (anillo externo + huecos) y MultiGeometry anidado.
-- **Estilos:** resolver `styleUrl` → StyleMap (par `normal`) → Style; un Style en línea gana. Color KML es `aabbggrr` → `#rrggbb` + opacidad. Respetar `PolyStyle fill/outline = 0`.
-- **Codificación:** UTF-8 estricto y, si falla, windows-1252 (reusar el patrón de `decodeLog` en `rgna.js`).
-- **Descripción/ExtendedData:** devolver el texto sin convertir a HTML; el saneado/escape se hace en la vista.
-- Para el KMZ: elegir `doc.kml` de la raíz si existe; si no, el primer `.kml` en orden del directorio central.
-
-**Pruebas (node, con fixtures):** punto en COL2 (19.24444, -103.70188) que debe caer sobre el marcador RGNA COL2 (atrapa inversión lon/lat); polígono con hueco; StyleMap; ExtendedData; descripción maliciosa; variante Latin-1; archivo con prefijo `kml:`.
+Probado en el navegador (no en Node: el parser usa DOMParser y DecompressionStream, que son APIs del navegador): KMZ con binario de firma PK falsa (no se corrompe), punto COL2 sin invertir lon/lat, polígono con hueco, StyleMap, ExtendedData, prefijo `kml:`, Latin-1, y el fixture malicioso no ejecuta nada (la neutralización con DOMParser text/html → textContent deja solo texto).
 
 ## Fase 2: integración en ArMAPS
 
