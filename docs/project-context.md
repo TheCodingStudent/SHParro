@@ -7,7 +7,7 @@ Referencia breve para continuar el desarrollo sin reconstruir el estado del proy
 - Sitio estático: HTML, CSS y JavaScript con módulos ES, sin compilación ni dependencias instaladas.
 - Se publica a través de JARVIS (Caddy lo sirve en `/shparro/`, solo por Tailscale). Para desarrollo también funciona con cualquier servidor HTTP (`python -m http.server 8080`), sin la API.
 - `assets/js/core/hub.js` detecta la API de JARVIS (`/api/salud`). Con ella, las consultas que INEGI bloquea por CORS pasan por `/api/inegi/...` y las Notas de campo se guardan en el servidor.
-- Dependencias externas por CDN: Leaflet 1.9.4 (ArMAPS) y geotiff.js 2.1.3 (CEM). pdf.js va incluido en `tools/table-extract/vendor/`.
+- Dependencias externas por CDN: Leaflet 1.9.4 (ArMAPS) y geotiff.js 2.1.3 (CEM). pdf.js va incluido en `tools/table-extract/vendor/` y lo reutiliza el visor del RPP (`tools/rpp/`).
 
 ## Shell
 
@@ -29,12 +29,14 @@ Referencia breve para continuar el desarrollo sin reconstruir el estado del proy
 | `cem-elevation` | `tools/cem-elevation/` | `main.js` | WCS `cem30_workespace` y catálogo `getF10KDescarga.do`. |
 | `field-notes` | `tools/field-notes/` | `main.js`, `store.js` (servidor o local), `db.js` (IndexedDB) | Dentro de JARVIS guarda en `/api/campo/...`; sin conexión deja las notas como pendientes en IndexedDB y las sube al volver la señal; ofrece subir las notas que sólo estaban en el dispositivo. **No renombrar** IndexedDB `SHParroFieldNotes` v1, sus stores `projects`/`notes` ni `localStorage["shparro.activeFieldProject"]`: contienen los datos del usuario. |
 | `table-extract` | `tools/table-extract/` | `main.js`, `vendor/pdf.*.mjs`, `templates.json` | Fase 1 de [table-extract.md](table-extract.md). |
+| `rpp` | `tools/rpp/` | `main.js` (login, búsqueda, visor) | Visor de escrituras del RPP de Chihuahua. Solo dentro de JARVIS (`/api/rpp/...`): el RPP pide sesión con cookies. Reutiliza el pdf.js del Extractor. Plan: [plan-rpp-escrituras.md](plan-rpp-escrituras.md). |
 
 ## Comportamiento externo conocido
 
 - INEGI bloquea por CORS tres servicios: la descarga del ZIP de TRANITRF, el catálogo de MDE por carta (`getF10KDescarga.do`) y el `GetCapabilities` del Mapa Digital v6.1. Dentro de JARVIS pasan por `/api/inegi/...`; abierto por separado, las herramientas muestran el error de forma legible. TRANINV, la subida a TRANITRF, el WCS del CEM y los WMS de INEGI sí permiten CORS.
 - Cada registro del catálogo de cartas trae `url_descarga` (base) y `archivo` con las variantes (`|_b.zip,4.65 MB|_as.zip,…`); cada archivo es base + sufijo. Las claves 1:10,000 tienen 8 caracteres (`E14A39F2`).
 - Nominatim (búsqueda de lugares en ArMAPS) sólo se consulta al enviar la búsqueda, respetando su política de uso.
+- RPP de Chihuahua (`tools/rpp/`): el servicio pide sesión con cookies y bloquea CORS, así que todo pasa por JARVIS (`/api/rpp/...`), que guarda la sesión en memoria. El usuario escribe sus credenciales; no se guardan. Solo consultas de un predio a la vez (nunca en lote). El RPP migró de `/rpp/` a `/pruebas/` (dic-2026); la base se cambia con `RPP_BASE` en `api/.env` sin tocar código.
 - RGNA de INEGI: el servicio de coordenadas (`coordenadasGeoRGNA/InfoC.do`), las fotos y los logs IGS permiten CORS. El portal RINEX (`rgna/start.do?llam=FechasEst`) exige la cookie de sesión de `llam=init`, así que solo se consulta por JARVIS (`/api/inegi/rgna/estacion/{codigo}`). INEGI declara UTF-8 en el portal y en algunos logs, pero los envía en Latin-1.
 - Para actualizar la copia local de la RGNA: guardar la respuesta de `POST https://www.inegi.org.mx/app/geo2/coordenadasGeoRGNA/InfoC.do` con `accion=MuestraTodo` en `estaciones` de `tools/armaps/rgna-snapshot.json` y cambiar `consultado` y `actualizacion` (la de `accion=ultimaActualizacion`). Las históricas y los avisos fijos viven en `rgna.js` (salen del PDF de coordenadas).
 

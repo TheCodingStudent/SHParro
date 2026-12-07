@@ -13,6 +13,7 @@ Portal personal de herramientas web geoespaciales y de campo. Es un sitio estát
 | Consulta de elevaciones CEM (`cem-elevation`) | Elevación por punto o lote (WCS) y descarga de MDE por carta | No |
 | Notas de campo (`field-notes`) | Notas con fotos geolocalizadas, por proyecto, guardadas en el navegador | Sí |
 | Extractor de tablas (`table-extract`) | Visor local de PDFs y asignación de plantillas JSON | Sí |
+| Visor de escrituras RPP (`rpp`) | Consulta un predio del RPP de Chihuahua por folio real y ve/descarga su agregado e inscripción | No (requiere JARVIS) |
 
 ## Ejecución local
 

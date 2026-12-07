@@ -94,3 +94,14 @@ Inventario de lo que cada herramienta debe seguir haciendo después de cualquier
 - [ ] Clima espacial: riesgo RTK, gráfica de Kp con el pronóstico rayado.
 - [ ] "Desde JARVIS" compara el PDOP del servidor con el tuyo.
 - [ ] Fuera de JARVIS: carga las órbitas de CelesTrak y el Kp de NOAA directo, y explica que no hay avisos.
+
+## Visor de escrituras RPP (`rpp`)
+
+- [ ] Fuera de JARVIS: muestra el aviso "necesita JARVIS" y oculta el login.
+- [ ] Dentro de JARVIS: login con usuario y contraseña; error del RPP legible y permanece en la pantalla de acceso; "Sesión iniciada" al entrar.
+- [ ] Búsqueda por folio real (solo numérico); 404 → "No se encontró el folio real N".
+- [ ] Ficha del inmueble: campos destacados (domicilio, superficie con unidad, inscripción, libro, sección, partida, vigente/vendido/tiene agregado) y "Ver todos los campos". `M²` se ve bien (no mojibake).
+- [ ] "Ver agregado" se desactiva si el predio no tiene agregado (`TIENE_AGREGADO != "S"`).
+- [ ] Visor pdf.js: agregado e inscripción con páginas (anterior/siguiente), zoom, descargar y cerrar.
+- [ ] Si la sesión del RPP caduca (401), vuelve al login con aviso.
+- [ ] Solo un predio a la vez: no hay descarga en lote (no se replica `main.py`).
