@@ -8,6 +8,8 @@
  *   format, transparent, version, crs   WMS options
  *   keywords    extra search terms
  *   unavailable reason shown instead of a checkbox
+ *   kind        "rgna": point layer drawn in the browser from INEGI's RGNA service (rgna.js);
+ *               `stations` picks "active" (current + cooperative) or "historic"
  * A group with `dynamic: "mdm61"` is filled at runtime from INEGI's GetCapabilities.
  */
 
@@ -46,6 +48,24 @@ export const CATALOG = [
       {
         name: "Vegetación",
         layers: [{ id: "inegi-bosques", title: "Bosques", layer: "pi_usv_7:bosques", keywords: "uso de suelo forestal" }]
+      }
+    ]
+  },
+  {
+    source: "Geodesia",
+    groups: [
+      {
+        name: "RGNA · INEGI",
+        layers: [
+          {
+            id: "rgna-vigentes", title: "Estaciones RGNA vigentes", kind: "rgna", stations: "active",
+            keywords: "red geodesica nacional activa gnss gps cors estaciones base fijas rinex itrf2008 epoca 2010.0 cooperativas"
+          },
+          {
+            id: "rgna-historicas", title: "Estaciones RGNA históricas", kind: "rgna", stations: "historic",
+            keywords: "red geodesica nacional activa retiradas reubicadas icmx culc itrf2008 epoca 2010.0"
+          }
+        ]
       }
     ]
   },

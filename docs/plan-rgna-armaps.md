@@ -1,6 +1,6 @@
 # Plan: estaciones de la RGNA de INEGI en ArMAPS
 
-Fecha: 2026-12-07 · Estado: **planeado**, sin fases ejecutadas.
+Fecha: 2026-12-07 · Estado: **en curso**. Fase 1 completada.
 
 Capa con las estaciones de la Red Geodésica Nacional Activa (RGNA) de INEGI en ArMAPS. Al tocar una estación se abre una ficha con toda la información que INEGI publica de ella, con el marco y la época de las coordenadas siempre a la vista.
 
@@ -56,13 +56,8 @@ Lo que la interfaz debe dejar claro:
 
 ## Fases
 
-### Fase 1: capa de estaciones
-- `tools/armaps/rgna.js`: consulta `MuestraTodo` y `ultimaActualizacion`, convierte GMS → decimales (longitud oeste negativa) y valida rangos.
-- `tools/armaps/rgna-snapshot.json`: copia del JSON de hoy con fecha de consulta, más las históricas con coordenadas oficiales (ICMX y CULC, del PDF). Las retiradas sin coordenadas publicadas (IHGO, ICDV, HER2) solo aparecen como notas de reubicación.
-- En `layers.js`, un nuevo tipo de capa vectorial (`kind: "rgna"`) en un grupo "Geodesia": "RGNA · vigentes" y "RGNA · históricas".
-- Marcadores propios (triángulo geodésico) con el código visible a partir de cierto zoom. Distinción vigente / cooperativa / histórica por forma o relleno, no solo por color.
-- El buscador de capas encuentra estaciones por código o ciudad y centra el mapa en ellas.
-- Leyenda de la capa con la época.
+### Fase 1: completada (2026-12-07)
+Capa "Geodesia → RGNA · INEGI" con vigentes, cooperativas e históricas (`rgna.js`, `rgna-snapshot.json`), marcadores con forma distinta por estado, etiquetas desde el zoom 7, búsqueda de estaciones en el buscador de capas y leyenda con la época y el origen de los datos (INEGI en vivo o copia local). Probada en 1280 y 390 px, claro y oscuro, y con INEGI bloqueado.
 
 ### Fase 2: ficha de la estación
 - Panel lateral en escritorio y hoja inferior en móvil, con los componentes de SHParro (`docs/design-guide.md`).

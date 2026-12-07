@@ -146,6 +146,67 @@ body { overflow: hidden; }
 .am-layer.is-unavailable { color: var(--text-3); cursor: not-allowed; }
 .am-layer.is-unavailable:hover { background: transparent; }
 
+/* ---------- RGNA station results (layer search) ---------- */
+
+.am-stations { display: grid; gap: var(--sp-2); padding-bottom: var(--sp-4); border-bottom: 1px solid var(--border); }
+.am-stations h3 { color: var(--text-3); font-size: var(--fs-xs); letter-spacing: .06em; text-transform: uppercase; }
+.am-station-result { grid-template-columns: 18px auto minmax(0, 1fr); align-items: center; column-gap: var(--sp-2); }
+.am-station-result span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+/* ---------- RGNA station markers ---------- */
+
+.am-station-shape { width: 18px; height: 18px; overflow: visible; }
+.am-station-shape path { fill: var(--accent); stroke: var(--surface); stroke-width: 2; stroke-linejoin: round; }
+.am-station-shape circle { display: none; fill: var(--accent); }
+.am-station-shape[data-status="cooperative"] path { fill: var(--surface); stroke: var(--accent); stroke-width: 2.6; }
+.am-station-shape[data-status="cooperative"] circle { display: block; }
+.am-station-shape[data-status="historic"] path { fill: var(--surface-3); stroke: var(--text-3); stroke-dasharray: 3 2.4; }
+
+.am-station-marker { display: grid; place-items: center; border-radius: var(--r-sm); }
+.am-station-marker .am-station-shape { width: 22px; height: 22px; filter: drop-shadow(0 1px 1.5px rgb(0 0 0 / .35)); transition: transform var(--dur-fast) var(--ease); }
+.am-station-marker:hover .am-station-shape, .am-station-marker:focus-visible .am-station-shape { transform: scale(1.18); }
+.am-station-marker.is-selected .am-station-shape { transform: scale(1.4); }
+.am-station-marker.is-selected .am-station-shape path { stroke: var(--text); }
+.am-station-marker__label {
+  position: absolute;
+  top: 50%;
+  left: calc(100% + 3px);
+  display: none;
+  padding: 1px 5px;
+  border: 1px solid var(--border);
+  border-radius: var(--r-sm);
+  background: var(--glass);
+  color: var(--text);
+  font: 650 var(--fs-2xs) / 1.4 var(--font-mono);
+  white-space: nowrap;
+  transform: translateY(-50%);
+  pointer-events: none;
+}
+.am-show-labels .am-station-marker__label,
+.am-station-marker:hover .am-station-marker__label,
+.am-station-marker:focus-visible .am-station-marker__label,
+.am-station-marker.is-selected .am-station-marker__label { display: block; }
+
+/* ---------- RGNA legend ---------- */
+
+.am-legend {
+  position: absolute;
+  bottom: 44px;
+  left: 12px;
+  z-index: var(--z-map-ui);
+  display: grid;
+  gap: 6px;
+  max-width: 280px;
+  padding: var(--sp-2) var(--sp-3);
+  border-radius: var(--r-lg);
+  font-size: var(--fs-xs);
+}
+.am-legend__head { display: flex; flex-wrap: wrap; align-items: center; gap: 4px var(--sp-2); }
+.am-legend__items { display: flex; flex-wrap: wrap; gap: 4px var(--sp-3); list-style: none; color: var(--text-2); }
+.am-legend__items li { display: flex; align-items: center; gap: 4px; }
+.am-legend__items .am-station-shape { width: 14px; height: 14px; }
+.am-legend__source { color: var(--text-3); font-size: var(--fs-2xs); }
+
 /* ---------- Controls ---------- */
 
 .am-controls {
@@ -247,6 +308,7 @@ button.am-control:not(.am-glass) { border: 0; background: transparent; }
 
 @media (min-width: 761px) {
   .am-shell:has(.am-panel:not([hidden])) .leaflet-bottom.leaflet-left { left: 364px; }
+  .am-shell:has(.am-panel:not([hidden])) .am-legend { left: 364px; }
 }
 
 @keyframes am-slide-in { from { opacity: 0; transform: translateX(-12px); } }
@@ -283,4 +345,6 @@ button.am-control:not(.am-glass) { border: 0; background: transparent; }
     transform: translateX(-50%);
   }
   .am-shell:has(.am-panel:not([hidden])) .am-coords { display: none; }
+  .am-shell:has(.am-panel:not([hidden])) .am-legend { display: none; }
+  .am-legend { right: 8px; bottom: 64px; left: 8px; max-width: none; }
 }

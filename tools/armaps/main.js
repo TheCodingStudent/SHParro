@@ -2,13 +2,14 @@
  * ArMAPS: Leaflet map with basemaps, WMS/WMTS overlays, layer search, place search and GPS.
  * Layer and basemap definitions live in layers.js.
  */
-import { $, $$, html, render, on } from "../../assets/js/core/dom.js";
+import { $, $$, html, raw, render, on } from "../../assets/js/core/dom.js";
 import { icon } from "../../assets/js/core/icons.js";
 import { initTheme } from "../../assets/js/core/theme.js";
 import { setStatus, toast } from "../../assets/js/core/ui.js";
 import { matchesQuery } from "../../assets/js/core/format.js";
 import { CATALOG, BASEMAPS, INEGI_WMS, INEGI_MDM61_WMS } from "./layers.js";
 import { hubAvailable, hubUrl } from "../../assets/js/core/hub.js";
+import { loadStations, RGNA_FRAME_LABEL } from "./rgna.js";
 
 initTheme();
 
@@ -42,8 +43,9 @@ function indexCatalog() {
   })));
 }
 
-const serviceType = layer => layer.wmts ? "WMTS" : "WMS";
-const haystack = layer => `${layer.title} ${layer.keywords || ""} ${layer.source} ${layer.group} ${layer.wms || layer.wmts || INEGI_WMS} ${layer.layer || ""} ${layer.wmts ? "wmts teselada" : "wms servicio mapa web"}`;
+const serviceType = layer => layer.kind === "rgna" ? "Puntos" : layer.wmts ? "WMTS" : "WMS";
+const serviceText = layer => layer.kind === "rgna" ? "puntos estaciones inegi" : `${layer.wms || layer.wmts || INEGI_WMS} ${layer.layer || ""} ${layer.wmts ? "wmts teselada" : "wms servicio mapa web"}`;
+const haystack = layer => `${layer.title} ${layer.keywords || ""} ${layer.source} ${layer.group} ${serviceText(layer)}`;
 
 /* ---------- Catalog rendering ---------- */
 
@@ -97,6 +99,7 @@ function renderActive() {
       ${STATE_BADGES[entry.state]}
       <button class="sp-btn sp-btn--ghost sp-btn--icon sp-btn--sm" type="button" data-remove-layer="${id}" aria-label="Quitar ${layersById.get(id).title}">${icon("x")}</button>
     </li>`));
+  renderLegend();
 }
 
 function updateLayerState(id, state) {
@@ -134,9 +137,15 @@ function createOverlay(layer) {
 function enableLayer(id) {
   const layer = layersById.get(id);
   if (!layer || active.has(id) || layer.unavailable) return;
-  const leaflet = createOverlay(layer);
-  const entry = { leaflet, state: "loading", loaded: 0, failed: 0, retry: null };
+  const entry = { leaflet: null, state: "loading", loaded: 0, failed: 0, retry: null };
   active.set(id, entry);
+  if (layer.kind === "rgna") {
+    entry.leaflet = createRgnaOverlay(layer, entry).addTo(map);
+    syncCheckboxes(id, true);
+    renderActive();
+    return;
+  }
+  const leaflet = entry.leaflet = createOverlay(layer);
   leaflet.on("tileload", () => {
     entry.loaded += 1;
     entry.failed = 0;
@@ -162,6 +171,7 @@ function disableLayer(id) {
   if (!entry) return;
   window.clearTimeout(entry.retry);
   map.removeLayer(entry.leaflet);
+  if (layersById.get(id).kind === "rgna") forgetRgnaMarkers(entry.leaflet);
   active.delete(id);
   syncCheckboxes(id, false);
   const badge = document.querySelector(`[data-layer-state="${CSS.escape(id)}"]`);
@@ -180,8 +190,121 @@ on($("#catalog"), "change", "input[data-layer-id]", (event, input) => {
 on($("#activeList"), "click", "[data-remove-layer]", (event, button) => disableLayer(button.dataset.removeLayer));
 $("#opacity").addEventListener("input", event => {
   overlayOpacity = Number(event.target.value);
-  active.forEach(entry => entry.leaflet.setOpacity(overlayOpacity));
+  active.forEach(entry => entry.leaflet.setOpacity?.(overlayOpacity)); // RGNA points keep full opacity
 });
+
+/* ---------- RGNA stations ---------- */
+
+const STATION_STATUS = { current: "Vigente", cooperative: "Cooperativa", historic: "Histórica" };
+const rgnaMarkers = new Map(); // station code → L.marker
+let rgnaData = null;
+let selectedCode = null;
+
+const belongsTo = (station, layer) => layer.stations === "historic" ? station.status === "historic" : station.status !== "historic";
+const layerForStation = station => station.status === "historic" ? "rgna-historicas" : "rgna-vigentes";
+
+/* Station codes are validated as four letters or digits in rgna.js, so they are safe inside the icon markup. */
+const stationShape = status => `<svg class="am-station-shape" viewBox="0 0 24 24" aria-hidden="true" data-status="${status}"><path d="M12 3.5 21.5 20h-19z"/><circle cx="12" cy="14.6" r="2.3"/></svg>`;
+
+function stationIcon(station) {
+  return L.divIcon({
+    className: "am-station-marker",
+    html: `${stationShape(station.status)}<span class="am-station-marker__label">${station.code}</span>`,
+    iconSize: [22, 22],
+    iconAnchor: [11, 13]
+  });
+}
+
+function createRgnaOverlay(layer, entry) {
+  const group = L.layerGroup();
+  loadStations().then(data => {
+    rgnaData = data;
+    if (active.get(layer.id) !== entry) return;
+    data.stations.filter(station => belongsTo(station, layer)).forEach(station => {
+      const marker = L.marker([station.lat, station.lon], {
+        icon: stationIcon(station),
+        title: `${station.code} · ${station.place} · ${STATION_STATUS[station.status]}`,
+        riseOnHover: true
+      });
+      marker.stationCode = station.code;
+      marker.on("click", () => selectStation(station.code));
+      marker.on("add", () => marker.getElement()?.classList.toggle("is-selected", station.code === selectedCode));
+      rgnaMarkers.set(station.code, marker);
+      group.addLayer(marker);
+    });
+    updateLayerState(layer.id, "visible");
+    renderLegend();
+  }).catch(() => updateLayerState(layer.id, "error"));
+  return group;
+}
+
+function forgetRgnaMarkers(group) {
+  group.eachLayer(marker => rgnaMarkers.delete(marker.stationCode));
+}
+
+function renderLegend() {
+  const legend = $("#rgnaLegend");
+  const shown = Boolean(rgnaData) && [...active.keys()].some(id => layersById.get(id).kind === "rgna");
+  legend.hidden = !shown;
+  if (!shown) return;
+  const source = rgnaData.origin === "live"
+    ? `INEGI, consultado el ${rgnaData.checkedAt}`
+    : `Copia local del ${rgnaData.checkedAt}: INEGI no respondió`;
+  render(legend, html`
+    <div class="am-legend__head">
+      <strong>Estaciones RGNA</strong>
+      <span class="sp-badge sp-badge--accent" title="Marco y época de las coordenadas oficiales">${RGNA_FRAME_LABEL}</span>
+    </div>
+    <ul class="am-legend__items">
+      ${Object.entries(STATION_STATUS).map(([status, label]) => html`<li>${raw(stationShape(status))}<span>${label}</span></li>`)}
+    </ul>
+    <p class="am-legend__source">${source}</p>`);
+}
+
+function highlightStation(code) {
+  if (selectedCode) rgnaMarkers.get(selectedCode)?.getElement()?.classList.remove("is-selected");
+  selectedCode = code;
+  if (code) rgnaMarkers.get(code)?.getElement()?.classList.add("is-selected");
+}
+
+function selectStation(code) {
+  highlightStation(code);
+}
+
+/** Turns on the station's layer, centers the map on it and selects it. */
+async function showStation(code) {
+  const data = await loadStations();
+  const station = data.stations.find(item => item.code === code);
+  if (!station) return;
+  selectStation(code); // a marker added later picks up the selection in its "add" handler
+  enableLayer(layerForStation(station));
+  if (MOBILE.matches) setPanel(false);
+  map.flyTo([station.lat, station.lon], Math.max(map.getZoom(), 10), { duration: 1.2 });
+}
+
+/** Lists the stations that match the layer search; returns how many. */
+function renderStationResults(query) {
+  const section = $("#stationResults");
+  section.hidden = true;
+  if (query.length < 3) return 0;
+  if (!rgnaData) {
+    loadStations().then(data => {
+      rgnaData = data;
+      if ($("#layerSearch").value.trim() === query) filterLayers();
+    }).catch(() => { /* the layer itself reports the error */ });
+    return 0;
+  }
+  const matches = rgnaData.stations.filter(station => matchesQuery(`${station.code} ${station.place} ${STATION_STATUS[station.status]} rgna estacion`, query)).slice(0, 8);
+  section.hidden = !matches.length;
+  render($("#stationList"), matches.map(station => html`
+    <li><button class="am-result am-station-result" type="button" data-station="${station.code}">
+      ${raw(stationShape(station.status))}
+      <strong>${station.code}</strong>
+      <span>${station.place} · ${STATION_STATUS[station.status]}</span>
+    </button></li>`));
+  return matches.length;
+}
+on($("#stationList"), "click", "[data-station]", (event, button) => showStation(button.dataset.station));
 
 /* ---------- Layer search ---------- */
 
@@ -199,7 +322,10 @@ function filterLayers() {
     details.hidden = Boolean(query) && !hasRows && !isDynamicLoading;
     if (query && hasRows) details.open = true;
   });
-  setStatus($("#layerSearchStatus"), query ? `${visible} ${visible === 1 ? "capa encontrada" : "capas encontradas"}` : "", visible ? "info" : "warning");
+  const stations = renderStationResults(query);
+  const found = [`${visible} ${visible === 1 ? "capa encontrada" : "capas encontradas"}`];
+  if (stations) found.push(`${stations} ${stations === 1 ? "estación RGNA" : "estaciones RGNA"}`);
+  setStatus($("#layerSearchStatus"), query ? found.join(" · ") : "", visible || stations ? "info" : "warning");
 }
 $("#layerSearch").addEventListener("input", filterLayers);
 
@@ -378,6 +504,8 @@ const showCoordinates = latLng => {
 map.on("mousemove", event => showCoordinates(event.latlng));
 map.on("move", () => { if (MOBILE.matches || !matchMedia("(hover: hover)").matches) showCoordinates(map.getCenter()); });
 map.on("mouseout", () => showCoordinates(map.getCenter()));
+const syncStationLabels = () => $("#map").classList.toggle("am-show-labels", map.getZoom() >= 7);
+map.on("zoomend", syncStationLabels);
 
 /* ---------- Dismiss popovers ---------- */
 
@@ -401,4 +529,5 @@ let storedBasemap = null;
 try { storedBasemap = localStorage.getItem("shparro.armaps.basemap"); } catch { /* storage blocked */ }
 setBasemap(storedBasemap || "streets");
 showCoordinates(map.getCenter());
+syncStationLabels();
 loadMdm61();

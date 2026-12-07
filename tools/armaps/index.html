@@ -58,6 +58,10 @@
           </div>
           <ul class="am-active__list" id="activeList"></ul>
         </section>
+        <section class="am-stations" id="stationResults" aria-labelledby="stationResultsTitle" hidden>
+          <h3 id="stationResultsTitle">Estaciones RGNA</h3>
+          <ul class="am-results" id="stationList"></ul>
+        </section>
         <div class="am-catalog" id="catalog"></div>
       </div>
     </aside>
@@ -88,6 +92,9 @@
         <div class="am-popover am-glass" id="basemapMenu" role="radiogroup" aria-label="Mapa base" hidden></div>
       </div>
     </div>
+
+    <!-- Zone: bottom-left, above the scale. Legend of the RGNA stations. -->
+    <div class="am-legend am-glass" id="rgnaLegend" aria-label="Leyenda de las estaciones RGNA" hidden></div>
 
     <!-- Zone: bottom-right. Pointer coordinates. -->
     <div class="am-coords am-glass" aria-live="off">
