@@ -87,3 +87,6 @@
   .notes-image__thumb { width: 56px; height: 56px; }
   .notes-image__actions { grid-column: 1 / -1; justify-content: flex-end; }
 }
+
+.notes-sync { align-items: center; flex-wrap: wrap; }
+.notes-sync .sp-notice__body { flex: 1 1 240px; }

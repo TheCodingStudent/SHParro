@@ -1,11 +1,13 @@
 /*
- * Field notes: projects, notes with geotagged images, stored locally in IndexedDB (db.js).
+ * Field notes: projects, notes with geotagged images.
+ * Storage (store.js): in JARVIS on the server, otherwise in this browser's IndexedDB (db.js).
  */
 import { $, html, render, on, createId, plural } from "../../assets/js/core/dom.js";
 import { icon } from "../../assets/js/core/icons.js";
 import { initTheme } from "../../assets/js/core/theme.js";
-import { setStatus, toast, confirmDialog, promptDialog } from "../../assets/js/core/ui.js";
+import { setStatus, setBusy, toast, confirmDialog, promptDialog } from "../../assets/js/core/ui.js";
 import * as db from "./db.js";
+import { createStore, isOfflineError } from "./store.js";
 
 initTheme();
 
@@ -18,7 +20,7 @@ const state = {
   activeProjectId: null,
   draft: emptyDraft(),
   editingNoteId: null,
-  storageReady: false,
+  store: null,
   location: { status: "unknown", position: null, pending: null },
   continueWithoutLocation: false
 };
@@ -214,20 +216,16 @@ function editNote(id) {
   $("#noteTitle").focus({ preventScroll: true });
 }
 
-const serializeNote = note => ({
-  id: note.id,
-  projectId: note.projectId,
-  title: note.title,
-  description: note.description,
-  category: note.category,
-  createdAt: note.createdAt,
-  images: note.images.map(image => ({ id: image.id, name: image.name, blob: image.blob || image.file, location: image.location || null }))
-});
+const STATUS_TEXT = {
+  server: ["Guardado en JARVIS: tus notas están disponibles en todos tus dispositivos.", "success"],
+  local: ["Los cambios se guardan automáticamente en este dispositivo.", "success"],
+  session: ["El almacenamiento local no está disponible: las notas sólo duran mientras esta pestaña siga abierta.", "danger"]
+};
 
-const hydrateNote = note => ({
-  ...note,
-  images: note.images.map(image => ({ ...image, file: image.blob, previewUrl: URL.createObjectURL(image.blob) }))
-});
+function describeError(error, fallback) {
+  if (isOfflineError(error)) return "Sin conexión con JARVIS. Intenta de nuevo cuando tengas señal.";
+  return error?.message ? `${fallback} ${error.message}` : fallback;
+}
 
 async function saveNote() {
   readDraftFields();
@@ -249,14 +247,19 @@ async function saveNote() {
     description: state.draft.description,
     category: state.draft.category,
     images: state.draft.images.map(image => ({ ...image })),
-    createdAt: previous?.createdAt || now()
+    createdAt: previous?.createdAt || now(),
+    remote: previous?.remote || false
   };
-  if (state.storageReady) {
+  let result = { pending: false };
+  if (state.store) {
+    setBusy($("#saveNote"), true, "Guardando…");
     try {
-      await db.saveNoteRecord(serializeNote(note));
-    } catch {
-      showMessage("No se pudo guardar la nota localmente.", "danger");
+      result = await state.store.saveNote(note);
+    } catch (error) {
+      showMessage(describeError(error, "No se pudo guardar la nota."), "danger");
       return;
+    } finally {
+      setBusy($("#saveNote"), false);
     }
   }
   const index = state.notes.findIndex(item => item.id === note.id);
@@ -264,21 +267,23 @@ async function saveNote() {
   else state.notes.unshift(note);
   resetEditor();
   renderSavedNotes();
-  showMessage(editing ? "Nota actualizada." : "Nota guardada.", "success");
+  if (result.pending) showMessage("Sin conexión: la nota quedó guardada en este dispositivo y se subirá a JARVIS al recuperar la señal.", "warning");
+  else showMessage(editing ? "Nota actualizada." : "Nota guardada.", "success");
 }
 
 async function deleteNote(id) {
   const note = state.notes.find(item => item.id === id);
   if (!note) return;
-  const confirmed = await confirmDialog({ title: "¿Eliminar esta nota?", message: `“${note.title}” y sus ${plural(note.images.length, "imagen", "imágenes")} se borrarán de este dispositivo.`, confirmLabel: "Eliminar nota", tone: "danger" });
+  const where = state.store?.mode === "server" ? "de JARVIS" : "de este dispositivo";
+  const confirmed = await confirmDialog({ title: "¿Eliminar esta nota?", message: `“${note.title}” y sus ${plural(note.images.length, "imagen", "imágenes")} se borrarán ${where}.`, confirmLabel: "Eliminar nota", tone: "danger" });
   if (!confirmed) return;
   try {
-    if (state.storageReady) await db.deleteNoteRecord(id);
-  } catch {
-    toast("No se pudo eliminar la nota localmente.", { tone: "danger" });
+    await state.store?.deleteNote(note);
+  } catch (error) {
+    toast(describeError(error, "No se pudo eliminar la nota."), { tone: "danger" });
     return;
   }
-  note.images.forEach(image => URL.revokeObjectURL(image.previewUrl));
+  note.images.forEach(image => { if (image.previewUrl.startsWith("blob:")) URL.revokeObjectURL(image.previewUrl); });
   state.notes = state.notes.filter(item => item.id !== id);
   if (state.editingNoteId === id) resetEditor();
   renderSavedNotes();
@@ -300,11 +305,12 @@ function renderSavedNotes() {
     const extra = note.images.length - 3;
     return html`<article class="notes-card${note.id === state.editingNoteId ? " is-editing" : ""}">
       <div class="notes-card__thumbs">
-        ${note.images.slice(0, 3).map(image => html`<img src="${image.previewUrl}" alt="">`)}
+        ${note.images.slice(0, 3).map(image => html`<img src="${image.previewUrl}" alt="" loading="lazy">`)}
         ${extra > 0 ? html`<span class="notes-card__more">+${extra}</span>` : ""}
       </div>
       <div class="notes-card__body">
         <div class="notes-card__title"><h3 title="${note.title}">${note.title}</h3><span class="sp-badge sp-badge--accent">${note.category}</span></div>
+        ${note.pending ? html`<span class="sp-badge sp-badge--warning sp-badge--dot">Pendiente de subir a JARVIS</span>` : ""}
         ${note.description ? html`<p class="notes-card__desc">${note.description}</p>` : ""}
         <span class="sp-muted">${dateFormat.format(new Date(note.createdAt))} · ${plural(note.images.length, "imagen", "imágenes")} · ${located} con ubicación</span>
       </div>
@@ -329,9 +335,16 @@ function renderProjectSelect() {
 }
 
 async function loadActiveProject() {
-  const notes = state.storageReady ? await db.getProjectNotes(state.activeProjectId) : [];
-  state.notes.forEach(note => note.images.forEach(image => URL.revokeObjectURL(image.previewUrl)));
-  state.notes = notes.map(hydrateNote).sort((a, b) => b.createdAt.localeCompare(a.createdAt));
+  let notes = [];
+  if (state.store) {
+    try {
+      notes = await state.store.listNotes(state.activeProjectId);
+    } catch (error) {
+      toast(describeError(error, "No se pudieron cargar las notas."), { tone: "danger" });
+    }
+  }
+  state.notes.forEach(note => note.images.forEach(image => { if (image.previewUrl.startsWith("blob:")) URL.revokeObjectURL(image.previewUrl); }));
+  state.notes = notes.sort((a, b) => b.createdAt.localeCompare(a.createdAt));
   resetEditor();
   renderSavedNotes();
   renderProjectSelect();
@@ -345,9 +358,20 @@ async function selectProject(id) {
 }
 
 function requireStorage() {
-  if (state.storageReady) return true;
-  toast("Los proyectos requieren almacenamiento local disponible.", { tone: "danger" });
+  if (state.store?.persistent) return true;
+  toast("Los proyectos requieren almacenamiento disponible.", { tone: "danger" });
   return false;
+}
+
+/** Runs a project change against the store and reports connection errors. */
+async function projectAction(action, fallback) {
+  try {
+    await action();
+    return true;
+  } catch (error) {
+    toast(describeError(error, fallback), { tone: "danger" });
+    return false;
+  }
 }
 
 async function createProjectFlow() {
@@ -355,7 +379,7 @@ async function createProjectFlow() {
   const name = await promptDialog({ title: "Nuevo proyecto", label: "Nombre del proyecto", placeholder: "Ej. Inspección norte", confirmLabel: "Crear proyecto", maxLength: 80, icon: "notebook", validate: validateProjectName });
   if (!name) return;
   const project = newProject(name);
-  await db.saveProject(project);
+  if (!(await projectAction(() => state.store.saveProject(project), "No se pudo crear el proyecto."))) return;
   state.projects.push(project);
   await selectProject(project.id);
   toast(`Proyecto “${name}” creado.`, { tone: "success" });
@@ -367,8 +391,9 @@ async function renameProjectFlow() {
   if (!project) return;
   const name = await promptDialog({ title: "Renombrar proyecto", label: "Nombre del proyecto", value: project.name, confirmLabel: "Guardar nombre", maxLength: 80, validate: validateProjectName });
   if (!name || name === project.name) return;
-  Object.assign(project, { name, updatedAt: now() });
-  await db.saveProject(project);
+  const renamed = { ...project, name, updatedAt: now() };
+  if (!(await projectAction(() => state.store.saveProject(renamed), "No se pudo renombrar el proyecto."))) return;
+  Object.assign(project, renamed);
   renderProjectSelect();
   toast("Proyecto renombrado.", { tone: "success" });
 }
@@ -377,47 +402,103 @@ async function deleteProjectFlow() {
   if (!requireStorage()) return;
   const project = activeProject();
   if (!project) return;
+  const where = state.store.mode === "server" ? "de JARVIS" : "de este dispositivo";
   const confirmed = await confirmDialog({
     title: "¿Eliminar el proyecto?",
-    message: `“${project.name}” y sus ${plural(state.notes.length, "nota", "notas")} se borrarán de este dispositivo. Esta acción no se puede deshacer.`,
+    message: `“${project.name}” y sus ${plural(state.notes.length, "nota", "notas")} se borrarán ${where}. Esta acción no se puede deshacer.`,
     confirmLabel: "Eliminar proyecto",
     tone: "danger"
   });
   if (!confirmed) return;
-  await db.deleteProjectRecords(project.id);
+  if (!(await projectAction(() => state.store.deleteProject(project.id), "No se pudo eliminar el proyecto."))) return;
   state.projects = state.projects.filter(item => item.id !== project.id);
   if (!state.projects.length) {
     const fallback = newProject("Proyecto de campo");
-    await db.saveProject(fallback);
+    await projectAction(() => state.store.saveProject(fallback), "No se pudo crear el proyecto por defecto.");
     state.projects.push(fallback);
   }
   await selectProject(state.projects[0].id);
   toast("Proyecto eliminado.");
 }
 
+/* ---------- Sync with JARVIS ---------- */
+
+async function renderSyncNotice() {
+  const container = $("#syncNotice");
+  const count = state.store?.mode === "server" ? await state.store.localNotesCount() : 0;
+  if (!count) {
+    render(container, "");
+    return;
+  }
+  render(container, html`<div class="sp-notice sp-notice--warning notes-sync">${icon("upload")}
+    <div class="sp-notice__body">
+      <strong class="sp-notice__title">${plural(count, "nota guardada", "notas guardadas")} sólo en este dispositivo</strong>
+      <span>Se crearon antes de usar JARVIS. Súbelas para verlas desde cualquier dispositivo; se conservan sus proyectos y fotos.</span>
+    </div>
+    <button class="sp-btn sp-btn--sm sp-btn--primary" type="button" id="migrateNotes">${icon("upload")}Subir a JARVIS</button>
+  </div>`);
+  $("#migrateNotes").addEventListener("click", async event => {
+    setBusy(event.currentTarget, true, "Subiendo…");
+    try {
+      const moved = await state.store.migrateLocal();
+      toast(`${plural(moved, "nota subida", "notas subidas")} a JARVIS.`, { tone: "success" });
+      await reloadProjects();
+    } catch (error) {
+      toast(describeError(error, "No se pudieron subir las notas."), { tone: "danger" });
+      setBusy(event.currentTarget, false);
+    }
+    renderSyncNotice();
+  });
+}
+
+async function syncPending() {
+  if (state.store?.mode !== "server") return;
+  const { uploaded, remaining } = await state.store.sync();
+  if (uploaded) {
+    toast(`${plural(uploaded, "nota pendiente subida", "notas pendientes subidas")} a JARVIS.`, { tone: "success" });
+    await loadActiveProject();
+  }
+  if (remaining) setStorageStatus(`${plural(remaining, "nota pendiente", "notas pendientes")} de subir; se intentará de nuevo al recuperar la conexión.`, "warning");
+  else setStorageStatus(...STATUS_TEXT.server);
+}
+
 /* ---------- Startup ---------- */
+
+async function reloadProjects() {
+  state.projects = await state.store.listProjects();
+  if (!state.projects.length) {
+    const project = newProject("Proyecto de campo");
+    await state.store.saveProject(project);
+    state.projects = [project];
+  }
+  const storedId = state.activeProjectId || db.getActiveProjectId();
+  state.activeProjectId = state.projects.some(project => project.id === storedId) ? storedId : state.projects[0].id;
+  db.setActiveProjectId(state.activeProjectId);
+  await loadActiveProject();
+}
 
 async function initializeStorage() {
   try {
-    await db.openDatabase();
-    state.projects = await db.getProjects();
-    if (!state.projects.length) {
-      const project = newProject("Proyecto de campo");
-      await db.saveProject(project);
-      state.projects = [project];
+    state.store = await createStore();
+    if (!state.store.persistent) throw new Error("Sin almacenamiento persistente");
+    await reloadProjects();
+    setStorageStatus(...STATUS_TEXT[state.store.mode]);
+    if (state.store.mode === "server") {
+      await syncPending();
+      renderSyncNotice();
+      window.addEventListener("online", syncPending);
     }
-    const storedId = db.getActiveProjectId();
-    state.activeProjectId = state.projects.some(project => project.id === storedId) ? storedId : state.projects[0].id;
-    state.storageReady = true;
-    await loadActiveProject();
-    setStorageStatus("Los cambios se guardan automáticamente en este dispositivo.", "success");
   } catch (error) {
-    state.storageReady = false;
+    if (state.store?.mode === "server" && isOfflineError(error)) {
+      setStorageStatus("No se pudo conectar con JARVIS. Revisa la conexión y recarga la página.", "danger");
+      return;
+    }
+    state.store = null;
     state.projects = [{ id: "session-project", name: "Proyecto de sesión", createdAt: now(), updatedAt: now() }];
     state.activeProjectId = state.projects[0].id;
     renderProjectSelect();
     renderSavedNotes();
-    setStorageStatus("El almacenamiento local no está disponible: las notas sólo duran mientras esta pestaña siga abierta.", "danger");
+    setStorageStatus(...STATUS_TEXT.session);
     console.warn(error);
   }
 }

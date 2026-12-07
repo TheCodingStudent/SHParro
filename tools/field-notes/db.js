@@ -43,6 +43,7 @@ function storeRequest(storeName, mode, operation) {
 
 export const getProjects = () => storeRequest("projects", "readonly", store => store.getAll());
 export const saveProject = project => storeRequest("projects", "readwrite", store => store.put(project));
+export const getAllNotes = () => storeRequest("notes", "readonly", store => store.getAll());
 export const getProjectNotes = projectId => storeRequest("notes", "readonly", store => store.index("projectId").getAll(projectId));
 export const saveNoteRecord = note => storeRequest("notes", "readwrite", store => store.put(note));
 export const deleteNoteRecord = id => storeRequest("notes", "readwrite", store => store.delete(id));
