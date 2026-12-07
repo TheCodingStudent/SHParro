@@ -270,6 +270,8 @@ body { overflow: hidden; }
 .am-station__table .sp-table { font-size: var(--fs-xs); }
 .am-station__table td, .am-station__table th { white-space: nowrap; }
 .am-station__approx { display: grid; gap: var(--sp-2); margin-top: var(--sp-1); }
+.am-station__rinex-notes { display: grid; gap: var(--sp-2); }
+.am-station__rinex-notes:empty { display: none; }
 .am-station__sources p { color: var(--text-2); font-size: var(--fs-xs); }
 .am-station__sources ul { display: grid; gap: 4px; padding-left: var(--sp-4); font-size: var(--fs-xs); }
 

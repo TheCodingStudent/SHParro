@@ -1,6 +1,6 @@
 # Plan: estaciones de la RGNA de INEGI en ArMAPS
 
-Fecha: 2026-12-07 · Estado: **en curso**. Fases 1 y 2 completadas.
+Fecha: 2026-12-07 · Estado: **en curso**. Fases 1 a 3 completadas.
 
 Capa con las estaciones de la Red Geodésica Nacional Activa (RGNA) de INEGI en ArMAPS. Al tocar una estación se abre una ficha con toda la información que INEGI publica de ella, con el marco y la época de las coordenadas siempre a la vista.
 
@@ -62,10 +62,8 @@ Capa "Geodesia → RGNA · INEGI" con vigentes, cooperativas e históricas (`rgn
 ### Fase 2: completada (2026-12-07)
 Ficha (`station-panel.js`) a la derecha en escritorio y como hoja inferior en móvil: coordenadas oficiales en GMS (como las publica INEGI) y decimales, UTM calculada, bloque destacado con **ITRF2008 · época 2010.0** y la aclaración de que no es la posición de hoy, copia con marco y época, avisos, equipo, fotos, log IGS leído en el navegador (DOMES, monumento, equipo vigente, historial y XYZ aproximada rotulada como no oficial) y fuentes. El mapa se desplaza para que la estación no quede bajo la ficha. La sección RINEX muestra por ahora el enlace al portal.
 
-### Fase 3: disponibilidad RINEX vía JARVIS
-- `JARVIS/api/app.py`: `GET /api/inegi/rgna/fechas?est=<código>` (valida el código con una expresión regular; hace `init` y `FechasEst` con la misma sesión; caché de 1 h; devuelve primer y último día y el total).
-- Sección 6 de la ficha. Fuera de JARVIS, solo enlace.
-- Commit aparte en el repo de JARVIS.
+### Fase 3: completada (2026-12-07)
+JARVIS (rama `armaps-rgna`): `GET /api/inegi/rgna/estacion/{codigo}` abre la sesión del portal, pide `FechasEst`, descarta fechas inválidas (INEGI manda `2026-01-00`) y devuelve primer día, último día, total y los avisos del portal que nombran la estación (caché 1 h; última copia si INEGI falla). La ficha lo muestra como **ventana de consulta del portal**, no como días con archivo: UQRO aparece hasta hoy aunque INEGI avisa que no transmite desde el 24-nov-2026. Fuera de JARVIS, la ficha lo explica y deja el enlace al portal.
 
 ### Fase 4: verificación y documentación
 - Capturas en escritorio y móvil (puppeteer-core con Edge), con INEGI disponible y con el respaldo.

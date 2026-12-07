@@ -201,6 +201,7 @@ function rinexSection(station) {
       : html`
         <div class="sp-status" id="stationRinexStatus" role="status" aria-live="polite"></div>
         <dl class="sp-kv" id="stationRinex" hidden></dl>
+        <div class="am-station__rinex-notes" id="stationRinexNotes"></div>
         <p class="am-muted">Archivos RINEX 2.11 y 3.04 por hora en el portal, o por SFTP en geodesia2.inegi.org.mx (puerto 22; usuario y contraseña publicados en el portal).</p>
         <a class="sp-btn sp-btn--sm" href="${RINEX_PORTAL}" target="_blank" rel="noopener">${icon("external")}<span>Portal RINEX de INEGI</span></a>`;
   return html`
@@ -227,7 +228,7 @@ function sourcesSection(station, meta) {
 
 /**
  * createStationPanel(root, { onClose, onOpen, loadRinex })
- * loadRinex(station) may resolve { first, last, days } or null (not available here).
+ * loadRinex(station) resolves the JARVIS answer { primero, ultimo, dias, avisos } or null when JARVIS is not available.
  */
 export function createStationPanel(root, { onClose = () => {}, onOpen = () => {}, loadRinex = async () => null } = {}) {
   let current = null;
@@ -252,19 +253,24 @@ export function createStationPanel(root, { onClose = () => {}, onOpen = () => {}
     if (!status) return;
     setStatus(status, "Consultando los días disponibles…", "busy");
     try {
-      const range = await loadRinex(station);
+      const rinex = await loadRinex(station);
       if (current !== station) return;
-      if (!range) {
-        setStatus(status, "");
+      if (!rinex) {
+        setStatus(status, "Abre SHParro desde JARVIS para ver los días que ofrece el portal y sus avisos.", "info");
         return;
       }
       setStatus(status, "");
       const list = $("#stationRinex", root);
-      render(list, html`
-        <dt>Primer día</dt><dd>${range.first}</dd>
-        <dt>Último día</dt><dd>${range.last}</dd>
-        <dt>Días disponibles</dt><dd>${range.days}</dd>`);
+      render(list, rinex.dias
+        ? html`
+          <dt>Desde</dt><dd>${rinex.primero}</dd>
+          <dt>Hasta</dt><dd>${rinex.ultimo}</dd>
+          <dt>Días en el portal</dt><dd>${rinex.dias}</dd>`
+        : html`<dt>Días en el portal</dt><dd>Ninguno</dd>`);
       list.hidden = false;
+      render($("#stationRinexNotes", root), html`
+        <p class="am-muted">Es la ventana de días que el portal permite consultar; no confirma que cada día tenga archivo.</p>
+        ${rinex.avisos.map(text => notice("warning", text, "Aviso del portal RINEX de INEGI"))}`);
     } catch {
       if (current === station) setStatus(status, "No fue posible consultar los días disponibles. Revisa el portal.", "warning");
     }

@@ -8,7 +8,7 @@ import { initTheme } from "../../assets/js/core/theme.js";
 import { setStatus, toast } from "../../assets/js/core/ui.js";
 import { matchesQuery } from "../../assets/js/core/format.js";
 import { CATALOG, BASEMAPS, INEGI_WMS, INEGI_MDM61_WMS } from "./layers.js";
-import { hubAvailable, hubUrl } from "../../assets/js/core/hub.js";
+import { hubAvailable, hubUrl, hubJson } from "../../assets/js/core/hub.js";
 import { loadStations, RGNA_FRAME_LABEL } from "./rgna.js";
 import { createStationPanel } from "./station-panel.js";
 
@@ -273,7 +273,9 @@ const stationPanel = createStationPanel($("#stationPanel"), {
     setBasemapMenu(false);
     if (MOBILE.matches) setPanel(false);
   },
-  onClose: () => highlightStation(null)
+  onClose: () => highlightStation(null),
+  // INEGI's RINEX portal needs a session cookie: only the JARVIS API can ask it (null outside JARVIS).
+  loadRinex: async station => await hubAvailable() ? hubJson(`/inegi/rgna/estacion/${encodeURIComponent(station.code)}`) : null
 });
 
 /** Pans the map so the station is not hidden under the station panel (right side, or bottom sheet on mobile). */
