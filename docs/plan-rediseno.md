@@ -50,16 +50,9 @@ Cada herramienta carga `tokens + base + components + su propia hoja` y sus módu
 
 Fase 0 completada: capturas de referencia tomadas e inventario en [checklist-regresion.md](checklist-regresion.md).
 Fase 1 completada: tokens claro/oscuro con contraste AA verificado, componentes `sp-*`, sprite de iconos y núcleo JS (`dom`, `ui`, `io`, `format`, `geodesy`, `sheet`, `theme`, `icons`); catálogo vivo en [componentes.html](componentes.html).
+Fase 2 completada: shell con sidebar por categorías (colapsable; drawer en móvil), portada-catálogo con recientes, paleta `Ctrl K`, selector de tema, iframes persistentes por herramienta e iconos SVG.
 
 ## Fases
-
-### Fase 2 — Shell
-- Sidebar con categorías de `tools.json`, ítem activo, colapsable a iconos; drawer en móvil.
-- Portada: catálogo en tarjetas con nombre, descripción, categoría y badge online/offline.
-- Búsqueda Ctrl+K filtra sidebar y catálogo; navegación con teclado.
-- Barra superior de herramienta: nombre, "abrir en pestaña nueva", recargar.
-- Iconos SVG en lugar de caracteres Unicode (`◎ ↔ △`).
-- Se conservan las rutas `#tool=<id>` y el registro `tools.json`.
 
 ### Fase 3 — Migración al núcleo JS compartido
 - Migrar las utilidades duplicadas de las 6 herramientas a `assets/js/core/*` (se hace junto con cada herramienta en las fases 4–6).

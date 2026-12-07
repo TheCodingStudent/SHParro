@@ -2,66 +2,127 @@
 <html lang="es-MX">
 <head>
   <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="theme-color" content="#f5f5f7">
-  <meta name="description" content="SHParro: área personal para herramientas web geoespaciales y utilidades.">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="description" content="SHParro: herramientas web geoespaciales y utilidades de campo.">
+  <meta name="theme-color" content="#f3efe8" media="(prefers-color-scheme: light)">
+  <meta name="theme-color" content="#141519" media="(prefers-color-scheme: dark)">
   <title>SHParro — Herramientas geoespaciales</title>
-  <link rel="stylesheet" href="./css/shparro.css?v=20261125-menu-align">
+  <link rel="icon" href="./assets/favicon.svg" type="image/svg+xml">
+  <script src="./assets/js/boot.js"></script>
+  <link rel="stylesheet" href="./assets/css/tokens.css">
+  <link rel="stylesheet" href="./assets/css/base.css">
+  <link rel="stylesheet" href="./assets/css/components.css">
+  <link rel="stylesheet" href="./assets/css/shell.css">
+  <script type="module" src="./assets/js/shell.js"></script>
 </head>
-<body class="shell-app">
-  <div class="app-shell">
-    <main class="main">
-      <header class="topbar">
-        <a class="brand" href="./index.html" aria-label="Inicio de SHParro">
-          <span class="brand-mark">SH</span><strong>SHParro</strong>
+<body>
+  <a class="shell-skip sp-btn sp-btn--primary" href="#main">Saltar al contenido</a>
+
+  <div class="shell" id="shell">
+    <aside class="shell-sidebar" id="sidebar" aria-label="Navegación principal">
+      <div class="shell-sidebar__head">
+        <a class="shell-brand" href="./" data-nav="home" aria-label="SHParro, inicio">
+          <span class="shell-brand__mark" aria-hidden="true">SH</span>
+          <span class="shell-brand__name">SHParro</span>
         </a>
-        <nav class="menubar" aria-label="Menú principal">
-          <div class="menu" data-menu="file">
-            <button class="menu-trigger" type="button" aria-haspopup="true" aria-expanded="false">Archivo</button>
-            <div class="menu-panel file-menu" role="menu">
-              <button type="button" role="menuitem" disabled>Abrir archivo… <kbd>Ctrl O</kbd></button>
-              <button type="button" role="menuitem" disabled>Abrir proyecto…</button>
-              <div class="menu-separator" role="separator"></div>
-              <button type="button" role="menuitem" disabled>Guardar <kbd>Ctrl S</kbd></button>
-              <button type="button" role="menuitem" disabled>Guardar como…</button>
-            </div>
-          </div>
-          <div class="menu" data-menu="tools">
-            <button class="menu-trigger" type="button" aria-haspopup="true" aria-expanded="false">Herramientas</button>
-            <div class="menu-panel tools-menu" role="menu">
-              <div class="menu-heading">Herramientas</div>
-              <div id="toolsMenuItems"></div>
-            </div>
-          </div>
-        </nav>
-        <label class="search-box" for="toolSearch">
-          <span aria-hidden="true">⌕</span>
-          <input id="toolSearch" type="search" placeholder="Buscar herramientas..." autocomplete="off">
-        </label>
-        <div class="topbar-actions">
-          <span class="connection-pill" id="connectionPill"><span></span> Online</span>
+        <button class="sp-btn sp-btn--ghost sp-btn--icon sp-btn--sm shell-collapse" id="collapseSidebar" type="button" aria-expanded="true" aria-label="Contraer barra lateral" title="Contraer barra lateral">
+          <svg class="sp-icon" aria-hidden="true"><use href="./assets/icons.svg#i-sidebar"/></svg>
+        </button>
+      </div>
+
+      <button class="shell-search-trigger" id="openPaletteSidebar" type="button" title="Buscar herramienta (Ctrl K)">
+        <svg class="sp-icon" aria-hidden="true"><use href="./assets/icons.svg#i-search"/></svg>
+        <span class="shell-hide-collapsed">Buscar</span>
+        <kbd class="shell-hide-collapsed">Ctrl K</kbd>
+      </button>
+
+      <nav class="shell-nav" aria-label="Herramientas">
+        <a class="shell-nav__item" href="./" data-nav="home" title="Inicio">
+          <svg class="sp-icon" aria-hidden="true"><use href="./assets/icons.svg#i-home"/></svg>
+          <span class="shell-hide-collapsed">Inicio</span>
+        </a>
+        <div id="toolNav"></div>
+      </nav>
+
+      <div class="shell-sidebar__foot">
+        <div class="sp-tabs shell-theme" role="group" aria-label="Tema de color">
+          <button class="sp-tab" type="button" data-theme-choice="light" aria-label="Tema claro" title="Tema claro"><svg class="sp-icon" aria-hidden="true"><use href="./assets/icons.svg#i-sun"/></svg></button>
+          <button class="sp-tab" type="button" data-theme-choice="dark" aria-label="Tema oscuro" title="Tema oscuro"><svg class="sp-icon" aria-hidden="true"><use href="./assets/icons.svg#i-moon"/></svg></button>
+          <button class="sp-tab" type="button" data-theme-choice="auto" aria-label="Tema del sistema" title="Tema del sistema"><svg class="sp-icon" aria-hidden="true"><use href="./assets/icons.svg#i-monitor"/></svg></button>
         </div>
+        <div class="shell-connection" id="connectionStatus" role="status"></div>
+        <a class="shell-nav__item shell-nav__item--quiet" href="./docs/integration.html" target="_blank" rel="noopener" title="Documentación">
+          <svg class="sp-icon" aria-hidden="true"><use href="./assets/icons.svg#i-book"/></svg>
+          <span class="shell-hide-collapsed">Documentación</span>
+        </a>
+      </div>
+    </aside>
+
+    <div class="shell-scrim" id="scrim" hidden></div>
+
+    <div class="shell-main">
+      <header class="shell-topbar">
+        <button class="sp-btn sp-btn--ghost sp-btn--icon shell-menu" id="openDrawer" type="button" aria-label="Abrir menú" aria-controls="sidebar" aria-expanded="false">
+          <svg class="sp-icon" aria-hidden="true"><use href="./assets/icons.svg#i-menu"/></svg>
+        </button>
+        <div class="shell-topbar__title" id="topbarTitle"></div>
+        <div class="shell-topbar__actions" id="toolActions" hidden>
+          <button class="sp-btn sp-btn--ghost sp-btn--icon" id="reloadTool" type="button" aria-label="Recargar herramienta" title="Recargar herramienta">
+            <svg class="sp-icon" aria-hidden="true"><use href="./assets/icons.svg#i-refresh"/></svg>
+          </button>
+          <a class="sp-btn sp-btn--ghost sp-btn--icon" id="openToolTab" href="./" target="_blank" rel="noopener" aria-label="Abrir en una pestaña nueva" title="Abrir en una pestaña nueva">
+            <svg class="sp-icon" aria-hidden="true"><use href="./assets/icons.svg#i-external"/></svg>
+          </a>
+        </div>
+        <button class="sp-btn sp-btn--ghost sp-btn--icon shell-topbar__search" id="openPaletteTopbar" type="button" aria-label="Buscar herramienta">
+          <svg class="sp-icon" aria-hidden="true"><use href="./assets/icons.svg#i-search"/></svg>
+        </button>
       </header>
 
-      <section class="content-view" id="homeView">
-        <div class="welcome-screen">
-          <div class="home-logo" aria-hidden="true">SH</div>
-          <span class="eyebrow">Área personal</span>
-          <h1>Explora el territorio<br><em>con precisión.</em></h1>
-          <p>Un espacio para transformar coordenadas, consultar relieve y trabajar con información geoespacial.</p>
-          <button class="welcome-action" id="openToolsButton" type="button">Explorar herramientas <span aria-hidden="true">→</span></button>
-          <div class="welcome-hint">También puedes usar el menú superior.</div>
-        </div>
-      </section>
+      <main id="main" class="shell-content" tabindex="-1">
+        <section class="shell-home" id="homeView" aria-labelledby="homeTitle">
+          <div class="shell-home__inner">
+            <header class="shell-hero">
+              <span class="sp-eyebrow">Área personal</span>
+              <h1 id="homeTitle">Explora el territorio <em>con precisión.</em></h1>
+              <p class="sp-lead">Transforma coordenadas, consulta el relieve, explora capas oficiales y documenta el trabajo de campo desde un solo lugar.</p>
+              <button class="shell-hero__search" id="openPaletteHero" type="button">
+                <svg class="sp-icon" aria-hidden="true"><use href="./assets/icons.svg#i-search"/></svg>
+                <span>Buscar una herramienta…</span>
+                <kbd>Ctrl K</kbd>
+              </button>
+            </header>
 
-      <section class="content-view hidden" id="toolView">
-        <iframe id="toolFrame" title="Herramienta SHParro" allow="geolocation"></iframe>
-      </section>
-    </main>
+            <section class="shell-section" id="recentSection" aria-labelledby="recentTitle" hidden>
+              <h2 class="shell-section__title" id="recentTitle">Recientes</h2>
+              <div class="shell-recent" id="recentList"></div>
+            </section>
+
+            <div id="catalog" class="shell-catalog" aria-live="polite"></div>
+          </div>
+        </section>
+
+        <section class="shell-tool" id="toolView" hidden>
+          <div class="shell-tool__loading" id="toolLoading" role="status" hidden>
+            <span class="sp-spinner" aria-hidden="true"></span><span>Cargando herramienta…</span>
+          </div>
+        </section>
+      </main>
+    </div>
   </div>
 
-  <div class="toast-region" id="toastRegion" aria-live="polite"></div>
-
-  <script src="./js/shparro.js?v=20261108"></script>
+  <dialog class="sp-dialog shell-palette" id="palette" aria-label="Buscar herramienta">
+    <div class="shell-palette__search">
+      <svg class="sp-icon" aria-hidden="true"><use href="./assets/icons.svg#i-search"/></svg>
+      <input id="paletteInput" type="search" placeholder="Buscar herramienta…" autocomplete="off" spellcheck="false"
+        role="combobox" aria-expanded="true" aria-controls="paletteList" aria-autocomplete="list">
+      <kbd>Esc</kbd>
+    </div>
+    <ul class="shell-palette__list" id="paletteList" role="listbox" aria-label="Resultados"></ul>
+    <div class="shell-palette__foot">
+      <span><kbd>↑</kbd> <kbd>↓</kbd> navegar</span>
+      <span><kbd>Enter</kbd> abrir</span>
+    </div>
+  </dialog>
 </body>
 </html>

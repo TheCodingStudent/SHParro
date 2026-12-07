@@ -1,68 +1,68 @@
 [
   {
     "id": "tran-all",
-    "name": "Transformador geodésico INEGI",
+    "name": "Transformación de coordenadas INEGI",
     "shortName": "TRAN-ALL",
-    "description": "Transforma coordenadas entre NAD27, ITRF92 y ITRF2008 mediante los servicios de INEGI.",
+    "description": "Transforma coordenadas UTM entre NAD27, ITRF92 y ITRF2008 con los servicios oficiales de INEGI.",
     "category": "Geodesia y coordenadas",
-    "path": "./Web/TRAN-ALL/index.html",
-    "status": "available",
+    "path": "./tools/tran-all/",
     "offline": false,
-    "icon": "◎"
+    "icon": "globe",
+    "keywords": "traninv tranitrf datum marco referencia itrf nad27 utm reporte"
   },
   {
     "id": "utm-converter",
     "name": "Conversor UTM",
     "shortName": "UTM",
-    "description": "Convierte coordenadas UTM a geográficas WGS84 y viceversa.",
+    "description": "Convierte coordenadas UTM a geográficas y viceversa, punto por punto o por lote.",
     "category": "Geodesia y coordenadas",
-    "path": "./Web/Utilities/index.html",
-    "status": "available",
+    "path": "./tools/utm-converter/",
     "offline": true,
-    "icon": "↔"
-  },
-  {
-    "id": "cem-elevation",
-    "name": "Consulta de Elevaciones CEM",
-    "shortName": "CEM",
-    "description": "Consulta elevaciones por punto y cartas MDE oficiales de INEGI, incluyendo resolución 5 m.",
-    "category": "Cartografía y relieve",
-    "path": "./Web/CEM/index.html",
-    "status": "available",
-    "offline": false,
-    "icon": "△"
+    "icon": "swap",
+    "keywords": "latitud longitud grados dms dmm wgs84 zona hemisferio csv"
   },
   {
     "id": "armaps",
     "name": "ArMAPS",
-    "shortName": "ArMAPS",
-    "description": "Visualizador cartográfico con navegación y capas WMS oficiales de INEGI.",
-    "category": "Mapas y cartografía",
-    "path": "./Web/ArMAPS/index.html",
-    "status": "available",
+    "shortName": "MAPAS",
+    "description": "Visor cartográfico con mapas base y capas WMS de INEGI, CONABIO y NASA.",
+    "category": "Mapas y relieve",
+    "path": "./tools/armaps/",
     "offline": false,
-    "icon": "⌖"
+    "icon": "map",
+    "keywords": "mapa capas wms wmts leaflet satelite gps ubicacion buscar lugar"
+  },
+  {
+    "id": "cem-elevation",
+    "name": "Consulta de elevaciones CEM",
+    "shortName": "CEM",
+    "description": "Consulta elevaciones por punto o por lote y descarga modelos digitales de elevación de INEGI.",
+    "category": "Mapas y relieve",
+    "path": "./tools/cem-elevation/",
+    "offline": false,
+    "icon": "mountain",
+    "keywords": "elevacion altura relieve mde mds mdt carta wcs geotiff"
   },
   {
     "id": "field-notes",
     "name": "Notas de campo",
     "shortName": "NOTAS",
-    "description": "Registra notas, imágenes y coordenadas del dispositivo durante la sesión.",
-    "category": "Trabajo de campo",
-    "path": "./Web/NOTES/index.html",
-    "status": "available",
+    "description": "Registra notas con imágenes y la ubicación del dispositivo, organizadas por proyecto.",
+    "category": "Campo y documentos",
+    "path": "./tools/field-notes/",
     "offline": true,
-    "icon": "▤"
+    "icon": "notebook",
+    "keywords": "fotos imagenes gps proyecto inspeccion evidencia reporte"
   },
   {
     "id": "table-extract",
     "name": "Extractor de tablas",
     "shortName": "TABLAS",
-    "description": "Carga PDFs, revisa sus páginas y asigna plantillas JSON para extracción local.",
-    "category": "Automatización documental",
-    "path": "./Web/TABLE-EXTRACT/index.html",
-    "status": "available",
+    "description": "Carga PDFs, revisa sus páginas y asigna plantillas para extraer tablas localmente.",
+    "category": "Campo y documentos",
+    "path": "./tools/table-extract/",
     "offline": true,
-    "icon": "▦"
+    "icon": "table",
+    "keywords": "pdf plantillas json documentos excel extraccion"
   }
 ]
