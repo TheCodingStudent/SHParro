@@ -53,17 +53,13 @@ Fase 1 completada: tokens claro/oscuro con contraste AA verificado, componentes 
 Fase 2 completada: shell con sidebar por categorías (colapsable; drawer en móvil), portada-catálogo con recientes, paleta `Ctrl K`, selector de tema, iframes persistentes por herramienta e iconos SVG.
 Fase 4 completada: Conversor UTM, TRAN-ALL y CEM migrados al núcleo compartido (hoja editable común, servicios INEGI separados de la vista, errores por fila, progreso visible). Probado en vivo: TRANINV y CEM WCS responden; la descarga del ZIP de TRANITRF está bloqueada por CORS desde localhost (comportamiento previo, sin cambios).
 Fase 5 completada: Notas de campo (IndexedDB en `db.js` con los mismos nombres, diálogos nativos, zona de carga, miniaturas, ubicación reintentable) y Extractor de tablas (tres paneles, visor con zona de arrastre, miniaturas con estado de plantilla, corrección del estado vacío sobre el canvas).
+Fase 6 completada: ArMAPS con catálogo de capas como datos (`layers.js`), zonas independientes (búsqueda, panel/bottom sheet, controles, coordenadas), búsqueda de capas disponible en móvil, lista de capas activas con opacidad, buscador de lugares con varios resultados y vistas previas reales de mapas base. Se eliminó `css/shparro.css` (4,986 líneas).
 
 ## Fases
 
 ### Fase 3 — Migración al núcleo JS compartido
 - Migrar las utilidades duplicadas de las 6 herramientas a `assets/js/core/*` (se hace junto con cada herramienta en las fases 4–6).
 - Reemplazar `innerHTML` con datos del usuario por `html```.
-
-### Fase 6 — ArMAPS (la más grande)
-- Reescribir los ~2,600 líneas de CSS como un layout de zonas independientes: panel de capas, dynamic island y estado de coordenadas sin solapes.
-- Búsqueda de capas accesible en móvil desde el dynamic island, separada de la búsqueda de lugares.
-- Refactor del JS: módulos de capas, basemap, búsqueda y GPS; selección por `data-*`.
 
 ### Fase 7 — Cierre
 - Actualizar `design-guide.md`, `project-context.md`, `README.md` (el README dice `main` y la rama real es `master`) y cerrar los hallazgos de `mejoras-ui-ux.md`.
