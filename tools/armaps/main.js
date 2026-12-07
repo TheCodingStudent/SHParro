@@ -11,6 +11,7 @@ import { CATALOG, BASEMAPS, INEGI_WMS, INEGI_MDM61_WMS } from "./layers.js";
 import { hubAvailable, hubUrl, hubJson } from "../../assets/js/core/hub.js";
 import { loadStations, RGNA_FRAME_LABEL } from "./rgna.js";
 import { createStationPanel } from "./station-panel.js";
+import { readGeoFile } from "./files.js";
 
 initTheme();
 
@@ -28,6 +29,7 @@ const STATE_BADGES = {
 const map = L.map("map", { center: MEXICO_CENTER, zoom: 5, minZoom: 3, zoomControl: false, attributionControl: true });
 if (MOBILE.matches) map.setView(MOBILE_MEXICO_CENTER, 5.25, { animate: false });
 map.createPane("overlays").style.zIndex = 450;
+map.createPane("userFiles").style.zIndex = 460; // archivos del usuario, sobre los WMS
 L.control.scale({ imperial: false, position: "bottomleft" }).addTo(map);
 
 /* ---------- Catalog model ---------- */
@@ -98,6 +100,7 @@ function renderActive() {
     <li class="am-active__item">
       <span title="${layersById.get(id).title}">${layersById.get(id).title}</span>
       ${STATE_BADGES[entry.state]}
+      ${layersById.get(id).kind === "file" && entry.bounds ? html`<button class="sp-btn sp-btn--ghost sp-btn--icon sp-btn--sm" type="button" data-zoom-layer="${id}" aria-label="Ir a ${layersById.get(id).title}">${icon("locate")}</button>` : ""}
       <button class="sp-btn sp-btn--ghost sp-btn--icon sp-btn--sm" type="button" data-remove-layer="${id}" aria-label="Quitar ${layersById.get(id).title}">${icon("x")}</button>
     </li>`));
   renderLegend();
@@ -170,19 +173,96 @@ function enableLayer(id) {
 function disableLayer(id) {
   const entry = active.get(id);
   if (!entry) return;
+  const layer = layersById.get(id);
   window.clearTimeout(entry.retry);
   map.removeLayer(entry.leaflet);
-  if (layersById.get(id).kind === "rgna") forgetRgnaMarkers(entry.leaflet);
+  if (layer.kind === "rgna") forgetRgnaMarkers(entry.leaflet);
   active.delete(id);
+  if (layer.kind === "file") { layersById.delete(id); renderActive(); return; } // los archivos no están en el catálogo
   syncCheckboxes(id, false);
   const badge = document.querySelector(`[data-layer-state="${CSS.escape(id)}"]`);
-  if (badge) render(badge, html`<span class="sp-badge">${serviceType(layersById.get(id))}</span>`);
+  if (badge) render(badge, html`<span class="sp-badge">${serviceType(layer)}</span>`);
   renderActive();
 }
 
 function syncCheckboxes(id, checked) {
   $$(`input[data-layer-id="${CSS.escape(id)}"]`).forEach(input => { input.checked = checked; });
 }
+
+/* ---------- Archivos del usuario (KMZ/KML) ---------- */
+
+const accentColor = () => getComputedStyle(document.documentElement).getPropertyValue("--accent").trim() || "#3f4aa0";
+let fileSeq = 0;
+
+function featureStyle(feature) {
+  const s = feature.properties?.style || {};
+  const accent = accentColor();
+  return {
+    color: s.color || accent, weight: s.weight || 2, opacity: s.opacity ?? 1,
+    fill: s.fill !== false, fillColor: s.fillColor || s.color || accent, fillOpacity: s.fillOpacity ?? 0.2,
+    stroke: s.stroke !== false
+  };
+}
+
+function filePoint(feature, latlng) {
+  const s = feature.properties?.style || {};
+  return L.circleMarker(latlng, { pane: "userFiles", radius: 6, color: "#fff", weight: 2, fillColor: s.iconColor || s.color || accentColor(), fillOpacity: 1 });
+}
+
+/** Texto plano e inerte de una descripción KML, que puede traer HTML. DOMParser no ejecuta ni carga nada. */
+function plainText(value) {
+  return new DOMParser().parseFromString(value || "", "text/html").body.textContent.trim();
+}
+
+function filePopup(feature, layer) {
+  const p = feature.properties || {};
+  const desc = plainText(p.description);
+  const content = html`
+    ${p.name ? html`<strong class="am-pop__name">${p.name}</strong>` : ""}
+    ${desc ? html`<p class="am-pop__desc">${desc}</p>` : ""}
+    ${p.extended?.length ? html`<dl class="sp-kv am-pop__kv">${p.extended.map(row => html`<dt>${row.name}</dt><dd>${row.value}</dd>`)}</dl>` : ""}`;
+  const el = document.createElement("div");
+  el.className = "am-pop";
+  render(el, content);
+  if (el.childNodes.length) layer.bindPopup(el, { maxWidth: 280 });
+}
+
+function addFileLayer(name, geojson) {
+  const id = `file-${++fileSeq}`;
+  const leaflet = L.geoJSON(geojson, { pane: "userFiles", style: featureStyle, pointToLayer: filePoint, onEachFeature: filePopup });
+  const bounds = leaflet.getBounds();
+  layersById.set(id, { id, title: name, kind: "file", source: "Archivos", group: "Mis archivos" });
+  active.set(id, { leaflet, state: "visible", bounds: bounds.isValid() ? bounds : null });
+  leaflet.addTo(map);
+  renderActive();
+  if (bounds.isValid()) map.flyToBounds(bounds, { duration: 0.8, maxZoom: 16, padding: [40, 40] });
+  const avisos = [];
+  if (geojson.skipped.groundOverlay) avisos.push(`${geojson.skipped.groundOverlay} imagen(es) GroundOverlay`);
+  if (geojson.skipped.networkLink) avisos.push(`${geojson.skipped.networkLink} enlace(s) de red`);
+  if (avisos.length) toast(`${name}: no se dibujó ${avisos.join(" ni ")} (no compatible en esta versión).`, { tone: "warning", timeout: 6000 });
+  else toast(`${name}: ${geojson.features.length} elemento${geojson.features.length === 1 ? "" : "s"} en el mapa.`, { tone: "success" });
+}
+
+async function loadFiles(fileList) {
+  for (const file of fileList) {
+    try {
+      const { name, geojson } = await readGeoFile(file);
+      addFileLayer(name, geojson);
+    } catch (error) {
+      toast(`${file.name}: ${error.message}`, { tone: "danger", timeout: 6000 });
+    }
+  }
+}
+
+const fileInput = $("#fileInput");
+fileInput.addEventListener("change", () => { loadFiles(fileInput.files); fileInput.value = ""; });
+const fileDrop = $("#fileDrop");
+["dragenter", "dragover"].forEach(type => fileDrop.addEventListener(type, event => { event.preventDefault(); fileDrop.classList.add("is-dragover"); }));
+["dragleave", "drop"].forEach(type => fileDrop.addEventListener(type, () => fileDrop.classList.remove("is-dragover")));
+on($("#activeList"), "click", "[data-zoom-layer]", (event, button) => {
+  const entry = active.get(button.dataset.zoomLayer);
+  if (entry?.bounds) map.flyToBounds(entry.bounds, { duration: 0.8, maxZoom: 16, padding: [40, 40] });
+});
 
 on($("#catalog"), "change", "input[data-layer-id]", (event, input) => {
   if (input.checked) enableLayer(input.dataset.layerId);

@@ -62,6 +62,14 @@
           <h3 id="stationResultsTitle">Estaciones RGNA</h3>
           <ul class="am-results" id="stationList"></ul>
         </section>
+        <section class="am-files" aria-label="Cargar mis archivos">
+          <label class="sp-dropzone am-files__drop" id="fileDrop">
+            <svg class="sp-icon" aria-hidden="true"><use href="../../assets/icons.svg#i-upload"/></svg>
+            <strong>Cargar KMZ o KML</strong>
+            <span>Arrastra un archivo o toca para elegir</span>
+            <input id="fileInput" type="file" accept=".kmz,.kml,application/vnd.google-earth.kmz,application/vnd.google-earth.kml+xml" multiple>
+          </label>
+        </section>
         <div class="am-catalog" id="catalog"></div>
       </div>
     </aside>

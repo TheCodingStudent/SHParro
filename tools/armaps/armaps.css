@@ -277,6 +277,19 @@ body { overflow: hidden; }
 
 @keyframes am-slide-left { from { opacity: 0; transform: translateX(12px); } }
 
+/* ---------- Mis archivos (KMZ/KML) ---------- */
+
+.am-files { padding-bottom: var(--sp-4); border-bottom: 1px solid var(--border); }
+.am-files__drop { gap: 2px; padding: var(--sp-3); font-size: var(--fs-xs); text-align: center; }
+.am-files__drop span { color: var(--text-3); }
+
+/* Popups de los archivos del usuario */
+.am-pop { display: grid; gap: var(--sp-1); max-height: 260px; overflow: auto; }
+.am-pop__name { font-size: var(--fs-sm); }
+.am-pop__desc { color: var(--text-2); font-size: var(--fs-xs); white-space: pre-wrap; overflow-wrap: anywhere; }
+.am-pop__kv { grid-template-columns: auto 1fr; gap: 2px var(--sp-3); }
+.am-pop__kv dd { font-family: var(--font-sans); text-align: left; overflow-wrap: anywhere; }
+
 /* ---------- Controls ---------- */
 
 .am-controls {

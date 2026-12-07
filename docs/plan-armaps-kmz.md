@@ -1,6 +1,6 @@
 # Plan: cargar KMZ/KML en ArMAPS
 
-Fecha: 2026-12-07 · Estado: **en curso**. Fase 1 completada.
+Fecha: 2026-12-07 · Estado: **en curso**. Fases 1 y 2 completadas.
 
 Permitir cargar archivos KMZ y KML del usuario en ArMAPS y verlos sobre las capas de INEGI. Todo en el navegador, sin subir nada ni depender de JARVIS.
 
@@ -27,17 +27,10 @@ SHParro corre en el origen de JARVIS, y ese origen tiene `/api` **sin autenticac
 
 Probado en el navegador (no en Node: el parser usa DOMParser y DecompressionStream, que son APIs del navegador): KMZ con binario de firma PK falsa (no se corrompe), punto COL2 sin invertir lon/lat, polígono con hueco, StyleMap, ExtendedData, prefijo `kml:`, Latin-1, y el fixture malicioso no ejecuta nada (la neutralización con DOMParser text/html → textContent deja solo texto).
 
-## Fase 2: integración en ArMAPS
+## Fase 2: completada (2026-12-07)
+`tools/armaps/files.js` (decide KMZ vs KML y arma el GeoJSON) y la integración en `main.js`: zona de arrastre + input (con MIME `vnd.google-earth.*`), pane `userFiles` en z-460 (sobre los WMS a 450), dibujo con `L.geoJSON` usando los estilos del KML, popups con nombre + descripción **neutralizada** (DOMParser text/html → textContent, inerte) + ExtendedData como `sp-kv` escapado, registro en `layersById`/`active` con `kind:"file"`, lista de activas con "ir a" y quitar, y `fitBounds` al cargar. GroundOverlay y NetworkLink se avisan con toast, no se dibujan.
 
-- **Carga:** zona de arrastre + `input[type=file]` (`accept` con extensiones **y** MIME `application/vnd.google-earth.kmz` / `...kml+xml`) usando `sp-dropzone`/`sp-file`. Acepta varios archivos.
-- **Registro:** cada archivo cargado se registra en `layersById` con `kind: "file"`. Si no, `renderActive`, `renderLegend` y `disableLayer` (que hacen `layersById.get(id).title`/`.kind`) truenan. Revisar cada punto de uso.
-- **Dibujo:** `L.geoJSON` con `style`/`pointToLayer` (usando los estilos del KML, con respaldo al acento de SHParro) y `onEachFeature` para el popup (nombre + descripción **escapada** + ExtendedData como `sp-kv`).
-- **Pane:** crear un pane `userFiles` en z-index ~460 (por encima de `overlays` a 450) y pasar `pane` a las geometrías; si no, los polígonos quedan bajo los WMS opacos (p. ej. MODIS). Para archivos con miles de features, renderer de canvas.
-- **Mapa:** al cargar, `fitBounds` a los datos. Botón "ir a" por archivo en la lista de activas.
-- **Limpieza:** al quitar un archivo, revocar sus blob URLs y quitar el pane/las capas.
-- **Avisos:** GroundOverlay → aviso "no se dibuja en esta versión"; NetworkLink → aviso y **no** se descarga; iconos con href `http://` → subir a `https://` o icono por defecto (mixed content bajo HTTPS de Tailscale).
-
-**Pruebas en navegador (puppeteer + Edge):** cargar los fixtures; el punto COL2 encima del marcador RGNA; z-order con MODIS encendido; quitar y volver a cargar; 390 px y dentro de la shell; el fixture malicioso no ejecuta nada.
+Probado en el navegador: KMZ (con binario de firma PK falsa) y KML; z-order correcto sobre MODIS; el punto de `point-col2.kml` cae exacto sobre el marcador RGNA COL2 (lon/lat sin invertir); popups con ExtendedData; `malicious.kml` no ejecuta nada; varios archivos, quitar y recargar. La opacidad global no afecta a los archivos (vectores); se nota en la doc.
 
 ## Fase 3: documentación y verificación
 
