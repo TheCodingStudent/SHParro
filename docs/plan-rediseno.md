@@ -49,13 +49,9 @@ docs/
 Cada herramienta carga `tokens + base + components + su propia hoja` y sus módulos JS (`type="module"`). Desaparecen `Web/`, `css/shparro.css`, `js/shparro.js` y los `styles.css` vacíos.
 
 Fase 0 completada: capturas de referencia tomadas e inventario en [checklist-regresion.md](checklist-regresion.md).
+Fase 1 completada: tokens claro/oscuro con contraste AA verificado, componentes `sp-*`, sprite de iconos y núcleo JS (`dom`, `ui`, `io`, `format`, `geodesy`, `sheet`, `theme`, `icons`); catálogo vivo en [componentes.html](componentes.html).
 
 ## Fases
-
-### Fase 1 — Sistema de diseño
-- Tokens: paleta marfil/índigo ajustada a AA, escala tipográfica, espaciado 4 px, radios, sombras, z-index; tema oscuro con `prefers-color-scheme` + selector manual.
-- Componentes `sp-*` completos, incluidos los que faltan: diálogo, drawer, segmented control, file drop zone, progress steps.
-- Página `docs/componentes.html` como catálogo vivo para revisar cada widget.
 
 ### Fase 2 — Shell
 - Sidebar con categorías de `tools.json`, ítem activo, colapsable a iconos; drawer en móvil.
@@ -65,9 +61,9 @@ Fase 0 completada: capturas de referencia tomadas e inventario en [checklist-reg
 - Iconos SVG en lugar de caracteres Unicode (`◎ ↔ △`).
 - Se conservan las rutas `#tool=<id>` y el registro `tools.json`.
 
-### Fase 3 — Núcleo JS compartido
-- Crear `js/core/*` y migrar las utilidades duplicadas de las 6 herramientas.
-- Reemplazar `innerHTML` con datos del usuario por un renderizado seguro.
+### Fase 3 — Migración al núcleo JS compartido
+- Migrar las utilidades duplicadas de las 6 herramientas a `assets/js/core/*` (se hace junto con cada herramienta en las fases 4–6).
+- Reemplazar `innerHTML` con datos del usuario por `html```.
 
 ### Fase 4 — Herramientas de formulario (menor riesgo)
 - **Conversor UTM**: datum colapsable en móvil, modos en segmented control, entradas antes en el recorrido.

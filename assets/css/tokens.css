@@ -1,0 +1,139 @@
+﻿/*
+ * SHParro design tokens.
+ * Every color, size and motion value used by the shell and the tools lives here.
+ * Components reference tokens only; never hard-code a color outside this file.
+ */
+
+:root {
+  color-scheme: light;
+
+  /* Surfaces: warm ivory canvas, white cards. */
+  --bg: #f3efe8;
+  --bg-subtle: #ebe5dc;
+  --surface: #fffdf9;
+  --surface-2: #f8f4ee;
+  --surface-3: #efe9e0;
+  --overlay: rgba(28, 27, 31, .42);
+
+  /* Text: charcoal hierarchy, all ≥ 4.5:1 on --surface and --bg. */
+  --text: #22242a;
+  --text-2: #4f525a;
+  --text-3: #62656d;
+  --text-on-accent: #ffffff;
+
+  /* Lines. */
+  --border: #e0d8cc;
+  --border-strong: #c9bfb1;
+
+  /* Indigo accent. */
+  --accent: #3f4aa0;
+  --accent-hover: #343e8c;
+  --accent-soft: #e8eaf7;
+  --accent-text: #36408f;
+
+  /* Semantic states (text color, soft background). */
+  --success: #2c6a48;
+  --success-soft: #e2f0e7;
+  --warning: #855700;
+  --warning-soft: #fbf0d6;
+  --danger: #b42a22;
+  --danger-soft: #fbe8e6;
+
+  /* Map overlays (ArMAPS) keep a fixed, readable glass regardless of basemap. */
+  --glass: rgba(255, 253, 249, .9);
+
+  /* Typography. */
+  --font-sans: "Segoe UI Variable Text", "Segoe UI", Inter, system-ui, -apple-system, sans-serif;
+  --font-display: "Segoe UI Variable Display", "Segoe UI", Inter, system-ui, -apple-system, sans-serif;
+  --font-mono: "Cascadia Mono", Consolas, "SFMono-Regular", Menlo, monospace;
+  --fs-2xs: .6875rem;
+  --fs-xs: .75rem;
+  --fs-sm: .8125rem;
+  --fs-md: .875rem;
+  --fs-lg: 1rem;
+  --fs-xl: 1.25rem;
+  --fs-2xl: 1.625rem;
+  --fs-3xl: clamp(1.875rem, 1.2rem + 2.4vw, 2.75rem);
+  --lh-tight: 1.2;
+  --lh: 1.5;
+
+  /* Spacing (4 px scale). */
+  --sp-1: 4px;
+  --sp-2: 8px;
+  --sp-3: 12px;
+  --sp-4: 16px;
+  --sp-5: 20px;
+  --sp-6: 24px;
+  --sp-8: 32px;
+  --sp-10: 40px;
+  --sp-12: 48px;
+
+  /* Shape. */
+  --r-sm: 6px;
+  --r-md: 10px;
+  --r-lg: 14px;
+  --r-xl: 20px;
+  --r-full: 999px;
+
+  /* Elevation. */
+  --shadow-sm: 0 1px 2px rgba(34, 30, 24, .06);
+  --shadow-md: 0 2px 6px rgba(34, 30, 24, .06), 0 8px 24px rgba(34, 30, 24, .06);
+  --shadow-lg: 0 12px 40px rgba(34, 30, 24, .16), 0 2px 8px rgba(34, 30, 24, .08);
+  --focus-ring: 0 0 0 3px rgba(63, 74, 160, .32);
+
+  /* Controls. */
+  --control-h: 36px;
+  --control-h-sm: 30px;
+  --control-h-lg: 42px;
+
+  /* Layout. */
+  --page-max: 1180px;
+  --sidebar-w: 252px;
+  --sidebar-w-collapsed: 64px;
+  --topbar-h: 52px;
+
+  /* Layers. */
+  --z-sticky: 10;
+  --z-map-ui: 500;
+  --z-drawer: 800;
+  --z-dialog: 900;
+  --z-toast: 1000;
+
+  /* Motion. */
+  --ease: cubic-bezier(.2, .8, .2, 1);
+  --dur-fast: 120ms;
+  --dur: 180ms;
+  --dur-slow: 280ms;
+}
+
+/* Dark theme: explicit choice, or system preference when no choice is stored. */
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  --bg: #141519;
+  --bg-subtle: #1a1b20;
+  --surface: #1f2026;
+  --surface-2: #25262d;
+  --surface-3: #2d2e36;
+  --overlay: rgba(0, 0, 0, .6);
+  --text: #edece8;
+  --text-2: #c2c1bb;
+  --text-3: #9e9d98;
+  --text-on-accent: #12132a;
+  --border: #32333b;
+  --border-strong: #464751;
+  --accent: #8e98ea;
+  --accent-hover: #a5adf1;
+  --accent-soft: #272a46;
+  --accent-text: #aeb5f4;
+  --success: #74c79a;
+  --success-soft: #1b3226;
+  --warning: #e6b65c;
+  --warning-soft: #362c16;
+  --danger: #f2948b;
+  --danger-soft: #3b1f1c;
+  --glass: rgba(31, 32, 38, .9);
+  --shadow-sm: 0 1px 2px rgba(0, 0, 0, .3);
+  --shadow-md: 0 2px 6px rgba(0, 0, 0, .25), 0 8px 24px rgba(0, 0, 0, .25);
+  --shadow-lg: 0 12px 40px rgba(0, 0, 0, .5), 0 2px 8px rgba(0, 0, 0, .3);
+  --focus-ring: 0 0 0 3px rgba(142, 152, 234, .4);
+}

@@ -1,0 +1,196 @@
+<!doctype html>
+<html lang="es-MX">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Componentes — SHParro</title>
+  <script src="../assets/js/boot.js"></script>
+  <link rel="stylesheet" href="../assets/css/tokens.css">
+  <link rel="stylesheet" href="../assets/css/base.css">
+  <link rel="stylesheet" href="../assets/css/components.css">
+  <style>
+    .catalog-section { display: grid; gap: var(--sp-3); }
+    .catalog-section > h2 { font-size: var(--fs-xl); }
+    .catalog-section code { color: var(--accent-text); font-size: var(--fs-xs); }
+    .swatches { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: var(--sp-2); }
+    .swatch { display: grid; gap: 4px; padding: var(--sp-3); border: 1px solid var(--border); border-radius: var(--r-md); background: var(--surface); font-size: var(--fs-xs); }
+    .swatch span { height: 36px; border-radius: var(--r-sm); border: 1px solid var(--border); }
+  </style>
+</head>
+<body>
+  <main class="sp-page">
+    <header class="sp-page-header">
+      <div class="sp-page-header__text">
+        <span class="sp-eyebrow">SHParro / Sistema de diseño</span>
+        <h1>Componentes</h1>
+        <p class="sp-lead">Catálogo vivo de los widgets <code>sp-*</code>. Define tokens en <code>assets/css/tokens.css</code> y componentes en <code>assets/css/components.css</code>. Consulta la <a href="design-guide.md">guía de diseño</a> para las reglas de uso.</p>
+      </div>
+      <div class="sp-tabs" role="group" aria-label="Tema">
+        <button class="sp-tab" type="button" data-theme-choice="auto">Auto</button>
+        <button class="sp-tab" type="button" data-theme-choice="light">Claro</button>
+        <button class="sp-tab" type="button" data-theme-choice="dark">Oscuro</button>
+      </div>
+    </header>
+
+    <section class="catalog-section">
+      <h2>Color</h2>
+      <div class="swatches" id="swatches"></div>
+    </section>
+
+    <section class="catalog-section">
+      <h2>Botones <code>.sp-btn</code></h2>
+      <div class="sp-card">
+        <div class="sp-cluster">
+          <button class="sp-btn sp-btn--primary" type="button"><svg class="sp-icon" aria-hidden="true"><use href="../assets/icons.svg#i-play"/></svg>Primario</button>
+          <button class="sp-btn" type="button">Secundario</button>
+          <button class="sp-btn sp-btn--ghost" type="button">Discreto</button>
+          <button class="sp-btn sp-btn--danger" type="button"><svg class="sp-icon" aria-hidden="true"><use href="../assets/icons.svg#i-trash"/></svg>Eliminar</button>
+          <button class="sp-btn sp-btn--destructive" type="button">Destructivo</button>
+          <button class="sp-btn" type="button" disabled>Deshabilitado</button>
+          <button class="sp-btn" type="button" aria-pressed="true">Activo</button>
+          <button class="sp-btn sp-btn--icon" type="button" aria-label="Copiar"><svg class="sp-icon" aria-hidden="true"><use href="../assets/icons.svg#i-copy"/></svg></button>
+          <button class="sp-btn sp-btn--sm" type="button">Pequeño</button>
+          <button class="sp-btn sp-btn--primary" type="button" id="busyDemo">Procesar</button>
+        </div>
+      </div>
+    </section>
+
+    <section class="catalog-section">
+      <h2>Campos <code>.sp-field</code></h2>
+      <div class="sp-card">
+        <div class="sp-grid" style="--sp-min: 200px">
+          <label class="sp-field">Texto<input class="sp-input" placeholder="Ej. F14A11"></label>
+          <label class="sp-field">Selección<select class="sp-select"><option>NAD27</option><option>ITRF2008</option></select></label>
+          <label class="sp-field">Numérico<input class="sp-input sp-input--mono" inputmode="decimal" value="2345678.12"></label>
+          <label class="sp-field">Con error<input class="sp-input" aria-invalid="true" value="abc"><span class="sp-field__error">Debe ser un número.</span></label>
+        </div>
+        <label class="sp-field">Descripción<textarea class="sp-textarea" placeholder="Agrega contexto…"></textarea><span class="sp-field__hint">Máximo 1000 caracteres.</span></label>
+        <div class="sp-search"><svg class="sp-icon" aria-hidden="true"><use href="../assets/icons.svg#i-search"/></svg><input class="sp-input" type="search" placeholder="Buscar capas"></div>
+      </div>
+    </section>
+
+    <section class="catalog-section">
+      <h2>Pestañas <code>.sp-tabs</code>, pasos <code>.sp-steps</code></h2>
+      <div class="sp-card">
+        <div class="sp-tabs" role="tablist" id="demoTabs">
+          <button class="sp-tab" role="tab" aria-selected="true" aria-controls="demoPanelA">Cartas 1:10,000</button>
+          <button class="sp-tab" role="tab" aria-controls="demoPanelB">CEM nacional</button>
+          <button class="sp-tab" role="tab" aria-controls="demoPanelC">Consulta masiva</button>
+        </div>
+        <p id="demoPanelA">Panel A</p><p id="demoPanelB">Panel B</p><p id="demoPanelC">Panel C</p>
+        <ol class="sp-steps">
+          <li class="sp-step" data-state="done"><span class="sp-step__num"><svg class="sp-icon" aria-hidden="true"><use href="../assets/icons.svg#i-check"/></svg></span>Configuración</li>
+          <li class="sp-step" data-state="current"><span class="sp-step__num">2</span>Coordenadas</li>
+          <li class="sp-step"><span class="sp-step__num">3</span>Resultados</li>
+        </ol>
+      </div>
+    </section>
+
+    <section class="catalog-section">
+      <h2>Estados <code>.sp-badge</code>, <code>.sp-notice</code>, <code>.sp-status</code></h2>
+      <div class="sp-card">
+        <div class="sp-cluster">
+          <span class="sp-badge">Neutro</span>
+          <span class="sp-badge sp-badge--accent">WMS</span>
+          <span class="sp-badge sp-badge--success sp-badge--dot">Visible</span>
+          <span class="sp-badge sp-badge--warning sp-badge--dot">Cargando</span>
+          <span class="sp-badge sp-badge--danger sp-badge--dot">Sin respuesta</span>
+          <span class="sp-count">12</span>
+        </div>
+        <div id="notices" class="sp-stack" style="--sp-gap: 8px"></div>
+        <div class="sp-status" id="statusDemo"></div>
+      </div>
+    </section>
+
+    <section class="catalog-section">
+      <h2>Tabla editable <code>createSheet()</code></h2>
+      <div class="sp-table-wrap"><table id="sheetDemo"></table></div>
+    </section>
+
+    <section class="catalog-section">
+      <h2>Resultado <code>.sp-result</code>, lista <code>.sp-kv</code></h2>
+      <div class="sp-grid" style="--sp-min: 280px; align-items: start">
+        <div class="sp-result">
+          <div class="sp-metric sp-metric--hero"><span class="sp-metric__label">Elevación</span><span class="sp-metric__value">2,240.35 m</span></div>
+          <div class="sp-result__grid">
+            <div class="sp-metric"><span class="sp-metric__label">Latitud</span><span class="sp-metric__value">19.432608</span></div>
+            <div class="sp-metric"><span class="sp-metric__label">Longitud</span><span class="sp-metric__value">-99.133209</span></div>
+          </div>
+        </div>
+        <div class="sp-card sp-card--muted">
+          <dl class="sp-kv"><dt>Elipsoide</dt><dd>GRS80</dd><dt>Eje mayor</dt><dd>a = 6 378 137 m</dd><dt>Época</dt><dd>2010.0</dd></dl>
+        </div>
+      </div>
+    </section>
+
+    <section class="catalog-section">
+      <h2>Vacío <code>.sp-empty</code>, carga <code>.sp-dropzone</code></h2>
+      <div class="sp-grid" style="--sp-min: 280px; align-items: stretch">
+        <div class="sp-empty"><svg class="sp-icon" aria-hidden="true"><use href="../assets/icons.svg#i-file"/></svg><strong>Sin documentos</strong><span>Añade uno o varios PDFs para comenzar.</span></div>
+        <label class="sp-dropzone"><svg class="sp-icon" aria-hidden="true"><use href="../assets/icons.svg#i-upload"/></svg><strong>Arrastra imágenes aquí</strong><span>o haz clic para seleccionarlas</span><input type="file" multiple></label>
+      </div>
+    </section>
+
+    <section class="catalog-section">
+      <h2>Diálogos y avisos</h2>
+      <div class="sp-cluster">
+        <button class="sp-btn" type="button" id="confirmDemo">Confirmar eliminación</button>
+        <button class="sp-btn" type="button" id="promptDemo">Pedir nombre</button>
+        <button class="sp-btn" type="button" id="toastDemo">Toast</button>
+        <button class="sp-btn" type="button" id="toastErrorDemo">Toast de error</button>
+      </div>
+    </section>
+  </main>
+
+  <script type="module">
+    import { html, render } from "../assets/js/core/dom.js";
+    import { initTheme, setThemePreference, getThemePreference, onThemeChange } from "../assets/js/core/theme.js";
+    import { toast, confirmDialog, promptDialog, notice, setStatus, setBusy, initTabs } from "../assets/js/core/ui.js";
+    import { createSheet } from "../assets/js/core/sheet.js";
+
+    initTheme();
+    const themeButtons = [...document.querySelectorAll("[data-theme-choice]")];
+    const syncThemeButtons = () => themeButtons.forEach(button => button.setAttribute("aria-pressed", String(button.dataset.themeChoice === getThemePreference())));
+    themeButtons.forEach(button => button.addEventListener("click", () => setThemePreference(button.dataset.themeChoice)));
+    onThemeChange(() => { syncThemeButtons(); renderSwatches(); });
+    syncThemeButtons();
+
+    function renderSwatches() {
+      const names = ["bg", "surface", "surface-2", "surface-3", "text", "text-2", "text-3", "border-strong", "accent", "accent-soft", "success", "warning", "danger"];
+      const styles = getComputedStyle(document.documentElement);
+      render(document.querySelector("#swatches"), names.map(name => html`<div class="swatch"><span style="background: var(--${name})"></span><strong>--${name}</strong><code>${styles.getPropertyValue(`--${name}`).trim()}</code></div>`));
+    }
+    renderSwatches();
+
+    render(document.querySelector("#notices"), [
+      notice("info", "La descarga de 5 m se obtiene del catálogo oficial de cartas 1:10,000."),
+      notice("success", "Se transformaron 15 puntos.", "Transformación completada"),
+      notice("warning", "Z se conserva como dato original porque su tipo no está confirmado."),
+      notice("danger", "TRANITRF rechazó el archivo: formato inválido.", "Error del servicio")
+    ]);
+    setStatus(document.querySelector("#statusDemo"), "Los cambios se guardan automáticamente en este dispositivo.", "success");
+
+    initTabs(document.querySelector("#demoTabs"));
+    createSheet(document.querySelector("#sheetDemo"), {
+      columns: [{ key: "id", label: "ID" }, { key: "e", label: "Este", numeric: true, placeholder: "500000" }, { key: "n", label: "Norte", numeric: true, placeholder: "2300000" }],
+      rows: [{ id: "P01", e: "500000", n: "2300000" }],
+      autoGrow: true
+    });
+
+    document.querySelector("#busyDemo").addEventListener("click", event => {
+      setBusy(event.currentTarget, true, "Procesando…");
+      setTimeout(() => setBusy(event.currentTarget, false), 1500);
+    });
+    document.querySelector("#confirmDemo").addEventListener("click", async () => {
+      const ok = await confirmDialog({ title: "¿Eliminar este proyecto?", message: "Se borrarán también sus notas.", confirmLabel: "Eliminar", tone: "danger" });
+      toast(ok ? "Eliminado" : "Cancelado", { tone: ok ? "success" : "info" });
+    });
+    document.querySelector("#promptDemo").addEventListener("click", async () => {
+      const name = await promptDialog({ title: "Nuevo proyecto", label: "Nombre del proyecto", placeholder: "Ej. Inspección norte", validate: value => value.length < 2 ? "Usa al menos 2 caracteres." : "" });
+      if (name) toast(`Proyecto “${name}” creado.`, { tone: "success" });
+    });
+    document.querySelector("#toastDemo").addEventListener("click", () => toast("Resultados copiados para Excel.", { tone: "success" }));
+    document.querySelector("#toastErrorDemo").addEventListener("click", () => toast("No se pudo guardar la nota localmente.", { tone: "danger" }));
+  </script>
+</body>
+</html>
