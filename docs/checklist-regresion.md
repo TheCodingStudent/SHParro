@@ -59,6 +59,12 @@ Inventario de lo que cada herramienta debe seguir haciendo después de cualquier
 - [ ] Ficha: marco y época en el bloque de coordenadas, copia con marco y época, avisos (COL2 y MEXI: sismo; IGDL: reubicación de ICMX), equipo, dos fotos, log IGS con historial y XYZ aproximada rotulada como no oficial, fuentes.
 - [ ] Dentro de JARVIS la ficha muestra la ventana de días RINEX del portal y sus avisos (UQRO); fuera de JARVIS explica que hace falta JARVIS y deja el enlace al portal.
 - [ ] La estación seleccionada no queda tapada por la ficha (derecha en escritorio, hoja inferior en móvil); `Escape` la cierra.
+- [ ] Mis archivos: cargar KMZ o KML (arrastrar o elegir) dibuja puntos/líneas/polígonos con sus colores, sobre los WMS (p. ej. encima de MODIS), y encuadra el mapa al dato.
+- [ ] El ejemplo `docs/ejemplos/chihuahua.kml` dibuja el rectángulo sobre la ciudad de Chihuahua; un punto en las coordenadas de COL2 cae sobre el marcador RGNA COL2 (sin invertir lon/lat).
+- [ ] El archivo aparece en "Activas" con "ir a" (vuela a sus límites) y quitar; al quitarlo desaparece del mapa.
+- [ ] Popup con nombre, descripción (solo texto, sin HTML) y ExtendedData; un KMZ con `<description>` que traiga `<script>`/`onerror` **no** ejecuta nada.
+- [ ] KMZ con GroundOverlay o NetworkLink: aviso de que no se dibuja, sin romper el resto.
+- [ ] En iOS, el selector permite elegir KMZ (requiere los MIME en `accept`; probar en el iPhone).
 
 ## Notas de campo (`field-notes`)
 
