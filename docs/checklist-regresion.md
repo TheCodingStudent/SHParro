@@ -1,6 +1,6 @@
 # Checklist de regresión funcional
 
-Inventario de lo que cada herramienta debe seguir haciendo después de cualquier cambio de interfaz. Prueba cada punto abriendo la herramienta directamente (`/tools/<id>/`) y desde la shell (`/#tool=<id>`).
+Inventario de lo que cada herramienta debe seguir haciendo después de cualquier cambio de interfaz. Prueba cada punto abriendo la herramienta directamente (`/tools/<id>/`) y desde la shell (`/#tool=<id>`). Prueba también dentro de JARVIS (`/shparro/`), donde las herramientas usan su API.
 
 ## Shell
 
@@ -9,6 +9,8 @@ Inventario de lo que cada herramienta debe seguir haciendo después de cualquier
 - [ ] Búsqueda de herramientas con `Ctrl+K` / `⌘K` y cierre con `Escape`.
 - [ ] Indicador de conexión online/offline que cambia en vivo.
 - [ ] Abrir la herramienta en una pestaña nueva.
+- [ ] Dentro de JARVIS aparece "Volver a JARVIS" en la barra lateral; fuera de JARVIS, no.
+- [ ] El monitor del cuarto de JARVIS lista todas las herramientas con su icono SVG.
 
 ## Transformación INEGI (`tran-all`)
 
@@ -18,6 +20,7 @@ Inventario de lo que cada herramienta debe seguir haciendo después de cualquier
 - [ ] Números con coma o punto decimal y separadores de miles (`2,345,678.12`, `2.345.678,12`).
 - [ ] El botón Transformar se habilita sólo con configuración completa y al menos un punto válido.
 - [ ] Rutas: marcos iguales (sin consulta); NAD27↔ITRF92 (TRANINV por punto); ITRF92↔ITRF2008 (TRANITRF por lote + ZIP); NAD27↔ITRF2008 (encadenado).
+- [ ] Dentro de JARVIS, el ZIP de TRANITRF se descarga por `/api/inegi/tranitrf/descarga`.
 - [ ] TRANITRF exige altura elipsoidal; con otro tipo de Z muestra el error.
 - [ ] Reintento único de TRANINV y tiempo máximo de 30 s por solicitud.
 - [ ] Resultados con estado y advertencia por punto; mensajes del proceso.
@@ -35,7 +38,7 @@ Inventario de lo que cada herramienta debe seguir haciendo después de cualquier
 
 ## Consulta CEM (`cem-elevation`)
 
-- [ ] Cartas 1:10,000: clave, modelo (MDS/MDT), resolución (5 m / 1.5 m) y lista de descargas; enlace al catálogo oficial si falla.
+- [ ] Cartas 1:10,000 (dentro de JARVIS): clave de 8 caracteres (`E14A39F2`), modelo (MDS/MDT), resolución (5 m / 1.5 m); lista de productos con un botón por formato (BIL, ASCII, GRID) que descarga el ZIP. Fuera de JARVIS: error legible y enlace al catálogo oficial.
 - [ ] Consulta puntual WCS con resolución 15–120 m; valida cobertura de México; muestra elevación y enlace al raster.
 - [ ] Consulta masiva: pegar lat/lon desde Excel, consultar (CEM 15 m), copiar resultados y descargar CSV.
 
@@ -44,7 +47,7 @@ Inventario de lo que cada herramienta debe seguir haciendo después de cualquier
 - [ ] Mapa Leaflet centrado en México (centro distinto en móvil) con escala métrica.
 - [ ] Mapas base: calles, claro, oscuro, satélite, topográfico, relieve.
 - [ ] Capas WMS de INEGI, CONABIO, NASA GIBS (WMS con fecha de ayer) y terrestris; capa WMTS de GIBS.
-- [ ] Catálogo dinámico de Mapa Digital v6.1 desde GetCapabilities, con estado del servicio.
+- [ ] Catálogo dinámico de Mapa Digital v6.1 desde GetCapabilities (por `/api/inegi/mdm61/capacidades` dentro de JARVIS), con estado del servicio.
 - [ ] Estado por capa: cargando / visible / sin respuesta (reintento a los 15 s).
 - [ ] Búsqueda de capas por nombre, fuente, grupo, tipo de servicio y palabras clave (sin acentos).
 - [ ] Búsqueda de lugares con Nominatim (México) y vuelo al resultado.
@@ -60,6 +63,9 @@ Inventario de lo que cada herramienta debe seguir haciendo después de cualquier
 - [ ] Al adjuntar imágenes se pide la ubicación una vez por sesión; si falla, permite continuar sin coordenadas o cancelar.
 - [ ] Imágenes: vista previa, coordenadas y precisión, reordenar (botones y arrastre) y eliminar.
 - [ ] Editar, cancelar edición y eliminar nota con confirmación.
+- [ ] Dentro de JARVIS: el estado dice "Guardado en JARVIS" y las notas aparecen en otro dispositivo.
+- [ ] Sin conexión: la nota se guarda como "Pendiente de subir a JARVIS" y se sube sola al volver la señal.
+- [ ] Notas creadas antes en el dispositivo: aparece el aviso "Subir a JARVIS" y, al usarlo, pasan con su proyecto y fotos.
 
 ## Extractor de tablas (`table-extract`)
 

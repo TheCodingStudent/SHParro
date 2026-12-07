@@ -1,4 +1,4 @@
-﻿# Contexto técnico de SHParro
+# Contexto técnico de SHParro
 
 Referencia breve para continuar el desarrollo sin reconstruir el estado del proyecto. Las reglas de interfaz están en [design-guide.md](design-guide.md).
 
@@ -26,12 +26,13 @@ Referencia breve para continuar el desarrollo sin reconstruir el estado del proy
 | `utm-converter` | `tools/utm-converter/` | `main.js` | Elipsoide según datum: WGS84, Clarke 1866 (NAD27) o GRS80 (ITRF). La zona puede calcularse automáticamente en geográficas → UTM. |
 | `armaps` | `tools/armaps/` | `main.js`, `layers.js` (catálogo y mapas base) | El catálogo es de datos: agregar una capa es agregar un objeto en `layers.js`. Mapa base en `shparro.armaps.basemap`. |
 | `cem-elevation` | `tools/cem-elevation/` | `main.js` | WCS `cem30_workespace` y catálogo `getF10KDescarga.do`. |
-| `field-notes` | `tools/field-notes/` | `main.js`, `db.js` | **No renombrar** IndexedDB `SHParroFieldNotes` v1, sus stores `projects`/`notes` ni `localStorage["shparro.activeFieldProject"]`: contienen los datos del usuario. |
+| `field-notes` | `tools/field-notes/` | `main.js`, `store.js` (servidor o local), `db.js` (IndexedDB) | Dentro de JARVIS guarda en `/api/campo/...`; sin conexión deja las notas como pendientes en IndexedDB y las sube al volver la señal; ofrece subir las notas que sólo estaban en el dispositivo. **No renombrar** IndexedDB `SHParroFieldNotes` v1, sus stores `projects`/`notes` ni `localStorage["shparro.activeFieldProject"]`: contienen los datos del usuario. |
 | `table-extract` | `tools/table-extract/` | `main.js`, `vendor/pdf.*.mjs`, `templates.json` | Fase 1 de [table-extract.md](table-extract.md). |
 
 ## Comportamiento externo conocido
 
-- Desde `localhost`, INEGI bloquea por CORS la descarga del ZIP de TRANITRF y el `GetCapabilities` del Mapa Digital v6.1. Las herramientas muestran el error de forma legible. TRANINV, el WCS del CEM y los WMS de INEGI sí responden.
+- INEGI bloquea por CORS tres servicios: la descarga del ZIP de TRANITRF, el catálogo de MDE por carta (`getF10KDescarga.do`) y el `GetCapabilities` del Mapa Digital v6.1. Dentro de JARVIS pasan por `/api/inegi/...`; abierto por separado, las herramientas muestran el error de forma legible. TRANINV, la subida a TRANITRF, el WCS del CEM y los WMS de INEGI sí permiten CORS.
+- Cada registro del catálogo de cartas trae `url_descarga` (base) y `archivo` con las variantes (`|_b.zip,4.65 MB|_as.zip,…`); cada archivo es base + sufijo. Las claves 1:10,000 tienen 8 caracteres (`E14A39F2`).
 - Nominatim (búsqueda de lugares en ArMAPS) sólo se consulta al enviar la búsqueda, respetando su política de uso.
 
 ## Decisiones de interfaz
