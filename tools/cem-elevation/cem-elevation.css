@@ -22,7 +22,10 @@
   background: var(--surface-2);
 }
 .cem-download > .sp-icon { color: var(--accent-text); }
-.cem-download__name { flex: 1; min-width: 0; overflow-wrap: anywhere; font-family: var(--font-mono); font-size: var(--fs-sm); }
+.cem-download { flex-wrap: wrap; align-items: flex-start; }
+.cem-download__info { display: grid; flex: 1 1 260px; gap: 2px; min-width: 0; }
+.cem-download__name { overflow-wrap: anywhere; font-size: var(--fs-sm); font-weight: 600; }
+.cem-download__files { flex: 0 1 auto; }
 
 .cem-page #batchSheet { min-width: 420px; }
 .cem-page .is-result .sp-badge { font-family: var(--font-sans); }

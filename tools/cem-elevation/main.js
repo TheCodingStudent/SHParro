@@ -10,6 +10,7 @@ import { setStatus, setBusy, flashLabel, initTabs, toast } from "../../assets/js
 import { parseNumber, formatNumber, fixed } from "../../assets/js/core/format.js";
 import { copyText, toTsv, downloadCsv } from "../../assets/js/core/io.js";
 import { createSheet } from "../../assets/js/core/sheet.js";
+import { hubAvailable, hubJson } from "../../assets/js/core/hub.js";
 
 initTheme();
 
@@ -56,10 +57,41 @@ async function queryElevation(lat, lon, resolution) {
 
 /* ---------- Chart downloads ---------- */
 
-function chartRecord(record, code) {
-  const url = typeof record === "string" ? record : (record.url || record.archivo || record.descarga || record.href || Object.values(record)[0]);
-  const name = typeof record === "object" ? (record.nombre || record.name || record.archivo || code) : String(url).split("/").pop();
-  return { name, href: String(url).startsWith("http") ? url : CHART_BASE + url };
+const FILE_FORMATS = { "_b": "Binario (BIL)", "_as": "ASCII", "_gr": "GRID", "_tif": "GeoTIFF", "_xyz": "XYZ" };
+
+/**
+ * INEGI record → product with its files. `url_descarga` is the base URL and `archivo` lists the
+ * variants as "|_b.zip,4.65 MB|_as.zip,8.42 MB"; each file is base + suffix.
+ */
+function chartProduct(record) {
+  const files = String(record.archivo || "").split("|").filter(Boolean).map(entry => {
+    const [suffix, size = ""] = entry.split(",");
+    const key = suffix.replace(/\.zip$/i, "");
+    return { href: `${record.url_descarga}${suffix}`, label: FILE_FORMATS[key] || suffix, size: size.trim() };
+  });
+  return {
+    title: String(record.titulo || record.cve_carta || "Modelo digital de elevación").replace(/\s+\S+$/, ""),
+    meta: [record.edicion && `Edición ${record.edicion}`, record.datum].filter(Boolean).join(" · "),
+    files
+  };
+}
+
+async function fetchCharts(params) {
+  if (await hubAvailable()) {
+    return hubJson("/inegi/cem/cartas", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ clave: params.cve, resolucion: params.res, modelo: params.mod })
+    });
+  }
+  // Outside JARVIS: INEGI does not allow CORS here, so this usually fails in the browser.
+  const response = await fetch(CHART_ENDPOINT, {
+    method: "POST",
+    headers: { "Content-Type": "application/x-www-form-urlencoded;charset=UTF-8" },
+    body: new URLSearchParams(params)
+  });
+  if (!response.ok) throw new Error(`INEGI respondió ${response.status}.`);
+  return response.json();
 }
 
 $("#chartForm").addEventListener("submit", async event => {
@@ -78,22 +110,20 @@ $("#chartForm").addEventListener("submit", async event => {
   setBusy($("#findChart"), true, "Buscando…");
   setStatus(status, "Consultando el catálogo oficial de cartas…", "busy");
   try {
-    const response = await fetch(CHART_ENDPOINT, {
-      method: "POST",
-      headers: { "Content-Type": "application/x-www-form-urlencoded;charset=UTF-8" },
-      body: new URLSearchParams({ res: resolution, mod: model, cve: code })
-    });
-    if (!response.ok) throw new Error(`INEGI respondió ${response.status}.`);
-    const records = await response.json();
+    const records = await fetchCharts({ res: resolution, mod: model, cve: code });
     if (!Array.isArray(records) || !records.length) {
-      setStatus(status, `No se encontró la carta ${code} con resolución ${resolution} m en el modelo seleccionado.`, "warning");
+      setStatus(status, `No se encontró la carta ${code} con resolución ${resolution} m en el modelo seleccionado. Las claves 1:10,000 tienen 8 caracteres, por ejemplo E14A39F2.`, "warning");
       return;
     }
-    render(list, records.map(record => chartRecord(record, code)).map(item => html`
-      <li class="cem-download">${icon("file")}<span class="cem-download__name">${item.name}</span>
-        <a class="sp-btn sp-btn--sm sp-btn--primary" href="${item.href}" target="_blank" rel="noopener">${icon("download")}Descargar</a></li>`));
+    const products = records.map(chartProduct);
+    render(list, products.map(product => html`
+      <li class="cem-download">${icon("file")}
+        <span class="cem-download__info"><span class="cem-download__name">${product.title}</span><span class="sp-muted">${product.meta}</span></span>
+        <span class="sp-cluster cem-download__files">${product.files.map(file => html`
+          <a class="sp-btn sp-btn--sm" href="${file.href}" download>${icon("download")}${file.label}${file.size ? html` <span class="sp-muted">${file.size}</span>` : ""}</a>`)}
+        </span></li>`));
     list.hidden = false;
-    setStatus(status, `${records.length} ${records.length === 1 ? "archivo disponible" : "archivos disponibles"} para ${code}.`, "success");
+    setStatus(status, `${products.length} ${products.length === 1 ? "producto disponible" : "productos disponibles"} para ${code}.`, "success");
   } catch (error) {
     render(status, html`${icon("x-circle")}<span>No se pudo consultar el catálogo: ${error.message} <a href="${CHART_BASE}" target="_blank" rel="noopener">Abrir el catálogo oficial de INEGI</a></span>`);
     status.dataset.tone = "danger";

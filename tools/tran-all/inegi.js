@@ -3,6 +3,7 @@
  * TRANITRF (ITRF92 ⇄ ITRF2008, batch file + ZIP download). See README.md for the verified formats.
  */
 import { utmToGeographic, geographicToUtm, decimalToDms, ELLIPSOIDS } from "../../assets/js/core/geodesy.js";
+import { hubAvailable, hubUrl } from "../../assets/js/core/hub.js";
 
 const TRANINV_URL = "https://www.inegi.org.mx/app/geo2/traninv/api/utm";
 const TRANITRF_URL = "https://www.inegi.org.mx/app/geo2/tranitrf/recibe.do";
@@ -93,7 +94,10 @@ async function callTranitrf(sourceFrame, geographicPoints) {
   }
   if (!result.archivo) throw new Error("TRANITRF no devolvió el nombre del archivo ZIP.");
 
-  const zipResponse = await fetchWithTimeout(TRANITRF_DOWNLOAD_URL + encodeURIComponent(result.archivo));
+  // INEGI does not allow CORS on the ZIP download: inside JARVIS it goes through its API.
+  const zipResponse = await hubAvailable()
+    ? await fetchWithTimeout(hubUrl(`/inegi/tranitrf/descarga?archivo=${encodeURIComponent(result.archivo)}`))
+    : await fetchWithTimeout(TRANITRF_DOWNLOAD_URL + encodeURIComponent(result.archivo));
   if (!zipResponse.ok) throw new Error(`Descarga TRANITRF HTTP ${zipResponse.status}.`);
   const zipBlob = await zipResponse.blob();
   return { request: { de_a: deA, select: is92 ? "1" : "2", input_text: inputText }, response: result, zip: { size: zipBlob.size, type: zipBlob.type }, zipBlob };
