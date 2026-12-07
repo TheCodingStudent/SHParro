@@ -1,4 +1,4 @@
-/*
+﻿/*
  * SHParro shell: tool registry, sidebar, home catalog, command palette and iframe router.
  * Routes: "#tool=<id>" opens a tool; no hash shows the home catalog.
  * Each tool keeps its own iframe once opened, so switching tools preserves their state.
@@ -8,14 +8,15 @@ import { icon } from "./core/icons.js";
 import { toast } from "./core/ui.js";
 import { matchesQuery } from "./core/format.js";
 import { initTheme, setThemePreference, getThemePreference, onThemeChange } from "./core/theme.js";
+import { hubAvailable } from "./core/hub.js";
 
 const FALLBACK_TOOLS = [
-  { id: "tran-all", name: "Transformación de coordenadas INEGI", shortName: "TRAN-ALL", description: "Transforma coordenadas UTM entre NAD27, ITRF92 y ITRF2008 con los servicios oficiales de INEGI.", category: "Geodesia y coordenadas", path: "./tools/tran-all/", offline: false, icon: "globe" },
-  { id: "utm-converter", name: "Conversor UTM", shortName: "UTM", description: "Convierte coordenadas UTM a geográficas y viceversa, punto por punto o por lote.", category: "Geodesia y coordenadas", path: "./tools/utm-converter/", offline: true, icon: "swap" },
-  { id: "armaps", name: "ArMAPS", shortName: "MAPAS", description: "Visor cartográfico con mapas base y capas WMS de INEGI, CONABIO y NASA.", category: "Mapas y relieve", path: "./tools/armaps/", offline: false, icon: "map" },
-  { id: "cem-elevation", name: "Consulta de elevaciones CEM", shortName: "CEM", description: "Consulta elevaciones por punto o por lote y descarga modelos digitales de elevación de INEGI.", category: "Mapas y relieve", path: "./tools/cem-elevation/", offline: false, icon: "mountain" },
-  { id: "field-notes", name: "Notas de campo", shortName: "NOTAS", description: "Registra notas con imágenes y la ubicación del dispositivo, organizadas por proyecto.", category: "Campo y documentos", path: "./tools/field-notes/", offline: true, icon: "notebook" },
-  { id: "table-extract", name: "Extractor de tablas", shortName: "TABLAS", description: "Carga PDFs, revisa sus páginas y asigna plantillas para extraer tablas localmente.", category: "Campo y documentos", path: "./tools/table-extract/", offline: true, icon: "table" }
+  { id: "tran-all", name: "Transformación de coordenadas INEGI", shortName: "TRAN-ALL", description: "Transforma coordenadas UTM entre NAD27, ITRF92 y ITRF2008 con los servicios oficiales de INEGI.", category: "Geodesia y coordenadas", path: "./tools/tran-all/", status: "available", offline: false, icon: "globe" },
+  { id: "utm-converter", name: "Conversor UTM", shortName: "UTM", description: "Convierte coordenadas UTM a geográficas y viceversa, punto por punto o por lote.", category: "Geodesia y coordenadas", path: "./tools/utm-converter/", status: "available", offline: true, icon: "swap" },
+  { id: "armaps", name: "ArMAPS", shortName: "MAPAS", description: "Visor cartográfico con mapas base y capas WMS de INEGI, CONABIO y NASA.", category: "Mapas y relieve", path: "./tools/armaps/", status: "available", offline: false, icon: "map" },
+  { id: "cem-elevation", name: "Consulta de elevaciones CEM", shortName: "CEM", description: "Consulta elevaciones por punto o por lote y descarga modelos digitales de elevación de INEGI.", category: "Mapas y relieve", path: "./tools/cem-elevation/", status: "available", offline: false, icon: "mountain" },
+  { id: "field-notes", name: "Notas de campo", shortName: "NOTAS", description: "Registra notas con imágenes y la ubicación del dispositivo, organizadas por proyecto.", category: "Campo y documentos", path: "./tools/field-notes/", status: "available", offline: true, icon: "notebook" },
+  { id: "table-extract", name: "Extractor de tablas", shortName: "TABLAS", description: "Carga PDFs, revisa sus páginas y asigna plantillas para extraer tablas localmente.", category: "Campo y documentos", path: "./tools/table-extract/", status: "available", offline: true, icon: "table" }
 ];
 
 const SIDEBAR_KEY = "shparro.sidebar";
@@ -342,6 +343,8 @@ async function start() {
   window.addEventListener("online", () => updateConnection(true));
   window.addEventListener("offline", () => updateConnection(true));
   MOBILE.addEventListener("change", closeDrawer);
+
+  hubAvailable().then(available => { $("#hubLink").hidden = !available; });
 
   await loadTools();
   renderNav();

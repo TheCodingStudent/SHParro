@@ -23,9 +23,16 @@ python -m http.server 8080
 
 Abre <http://localhost:8080/>. Se necesita un servidor HTTP: los módulos JavaScript no funcionan con `file://`.
 
-## Publicación en GitHub Pages
+## Publicación
 
-En **Settings → Pages** elige **Deploy from a branch**, la rama `master` y la carpeta `/ (root)`.
+SHParro se publica a través de **JARVIS**, el servidor personal: Caddy lo sirve en `https://jarvis.<tailnet>.ts.net/shparro/`, accesible solo desde los dispositivos de la tailnet. Para actualizarlo basta con `git pull` en `~/Projects/SHParro` del servidor (ver `DESARROLLO.md` de JARVIS). No se usa GitHub Pages.
+
+Cuando corre dentro de JARVIS, SHParro detecta la API (`/api`) y la usa para:
+
+- consultar servicios de INEGI que bloquean CORS (descarga de TRANITRF, cartas de CEM, catálogo del Mapa Digital);
+- guardar las Notas de campo en el servidor, para verlas desde cualquier dispositivo.
+
+Abierto por separado (`python -m http.server`), todo funciona en el navegador y las notas se guardan en el dispositivo.
 
 ## Estructura
 

@@ -24,7 +24,7 @@ Rama: `rediseno-total` · Fecha: 2026-12-06
 2. **Contraste primero**: texto normal ≥ 4.5:1, estados con texto/icono además de color.
 3. **Modo integrado vs. independiente**: la herramienta detecta si corre en iframe (`html[data-embedded]`) y omite su propio encabezado/espaciado duplicado.
 4. **JS separado de estilo**: el JS selecciona por `data-*`/`id`, nunca por clases visuales.
-5. **Sin dependencias de build**: sigue siendo HTML/CSS/JS estático servible con `python -m http.server` y GitHub Pages.
+5. **Sin dependencias de build**: sigue siendo HTML/CSS/JS estático servible con `python -m http.server` y por JARVIS.
 
 ## Arquitectura nueva
 
@@ -61,6 +61,6 @@ Fase 7 completada: README, guía de diseño, contexto técnico, guía de integra
 
 ## Por verificar fuera de localhost
 
-- Desde la URL publicada en GitHub Pages: descarga del ZIP de TRANITRF y catálogo del Mapa Digital v6.1 (INEGI los bloquea por CORS desde `localhost`).
+- Resuelto después: las consultas que INEGI bloquea por CORS pasan por el proxy de la API de JARVIS.
 - En un teléfono real: GPS de Notas de campo y ArMAPS, cámara al adjuntar fotos y bottom sheet de ArMAPS.
 - Los datos existentes de Notas de campo en el navegador habitual (mismos nombres de IndexedDB).

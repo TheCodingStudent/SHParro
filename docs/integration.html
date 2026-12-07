@@ -1,4 +1,4 @@
-<!doctype html>
+﻿<!doctype html>
 <html lang="es-MX">
 <head>
   <meta charset="utf-8">
@@ -102,11 +102,11 @@
     </div>
 
     <h2>4. Enlazar directamente</h2>
-    <pre><code>https://&lt;usuario&gt;.github.io/SHParro/#tool=mi-herramienta</code></pre>
+    <pre><code>https://jarvis.&lt;tailnet&gt;.ts.net/shparro/#tool=mi-herramienta</code></pre>
 
     <h2>Limitaciones de un sitio estático</h2>
     <ul>
-      <li>GitHub Pages sólo sirve archivos; no ejecuta Python ni otro backend.</li>
+      <li>SHParro es estático. Si una herramienta necesita un servicio que bloquea CORS o guardar datos en el servidor, agrega un endpoint en la API de JARVIS (`/api/...`) y úsalo con `core/hub.js`, que detecta si la API está disponible.</li>
       <li>Las APIs externas deben permitir CORS para consultarse desde el navegador.</li>
       <li>Usa un servidor HTTP para probar localmente; los módulos ES no cargan con <code>file://</code>.</li>
     </ul>

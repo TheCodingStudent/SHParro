@@ -1,11 +1,12 @@
-# Contexto técnico de SHParro
+﻿# Contexto técnico de SHParro
 
 Referencia breve para continuar el desarrollo sin reconstruir el estado del proyecto. Las reglas de interfaz están en [design-guide.md](design-guide.md).
 
 ## Proyecto
 
 - Sitio estático: HTML, CSS y JavaScript con módulos ES, sin compilación ni dependencias instaladas.
-- Se sirve con cualquier servidor HTTP (`python -m http.server 8080`) y se publica en GitHub Pages desde la raíz de `master`.
+- Se publica a través de JARVIS (Caddy lo sirve en `/shparro/`, solo por Tailscale). Para desarrollo también funciona con cualquier servidor HTTP (`python -m http.server 8080`), sin la API.
+- `assets/js/core/hub.js` detecta la API de JARVIS (`/api/salud`). Con ella, las consultas que INEGI bloquea por CORS pasan por `/api/inegi/...` y las Notas de campo se guardan en el servidor.
 - Dependencias externas por CDN: Leaflet 1.9.4 (ArMAPS) y geotiff.js 2.1.3 (CEM). pdf.js va incluido en `tools/table-extract/vendor/`.
 
 ## Shell
