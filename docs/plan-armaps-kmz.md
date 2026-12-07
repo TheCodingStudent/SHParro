@@ -42,3 +42,6 @@ Probado en el navegador: KMZ (con binario de firma PK falsa) y KML; z-order corr
 - KML tiene muchas variantes; el parser cubre lo común (vectores + estilos básicos). Lo no soportado se avisa, no se dibuja mal.
 - Archivos enormes (miles de features) pueden pesar; renderer de canvas si hace falta.
 - La seguridad de la descripción es la parte crítica: probar el fixture malicioso antes de dar por hecha la fase 1.
+
+## Revisión del asesor (2026-12-07)
+Corregido: encuadre que respeta el panel (cierra la hoja en móvil, margen en escritorio) para `fitBounds` e "ir a"; carga de varios archivos a la vez (se copia la FileList antes de limpiar el input); `gx:Track`/MultiTrack se cuentan y se avisan como "recorrido GPS" sin dejar capa vacía; README no marca la herramienta como offline. Verificado en el navegador: el rectángulo de Chihuahua contiene el marcador RGNA ICHI; multi-archivo; móvil cierra la hoja; track avisa sin capa. **Pendientes manuales:** arrastrar-soltar real (puppeteer no lo cubre) y el selector de KMZ en iOS.

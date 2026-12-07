@@ -227,7 +227,31 @@ function filePopup(feature, layer) {
   if (el.childNodes.length) layer.bindPopup(el, { maxWidth: 280 });
 }
 
+/** Vuela a unos límites dejando ver el dato pese al panel (cierra la hoja en móvil; margen por el panel en escritorio). */
+function revealBounds(bounds) {
+  if (!bounds?.isValid?.()) return;
+  if (MOBILE.matches) setPanel(false);
+  const options = { duration: 0.8, maxZoom: 16 };
+  if (!MOBILE.matches && !$("#layersPanel").hidden) { options.paddingTopLeft = [404, 40]; options.paddingBottomRight = [40, 40]; }
+  else options.padding = [40, 40];
+  map.flyToBounds(bounds, options);
+}
+
+/** Texto de lo que no se dibuja (imágenes, enlaces de red, recorridos GPS). */
+function skippedList(skipped) {
+  const parts = [];
+  if (skipped.groundOverlay) parts.push(`${skipped.groundOverlay} imagen(es) GroundOverlay`);
+  if (skipped.networkLink) parts.push(`${skipped.networkLink} enlace(s) de red`);
+  if (skipped.track) parts.push(`${skipped.track} recorrido(s) GPS (gx:Track)`);
+  return parts;
+}
+
 function addFileLayer(name, geojson) {
+  const skipped = skippedList(geojson.skipped);
+  if (!geojson.features.length) {
+    toast(`${name}: no se dibujó ${skipped.join(" ni ")} (no compatible en esta versión).`, { tone: "warning", timeout: 6000 });
+    return;
+  }
   const id = `file-${++fileSeq}`;
   const leaflet = L.geoJSON(geojson, { pane: "userFiles", style: featureStyle, pointToLayer: filePoint, onEachFeature: filePopup });
   const bounds = leaflet.getBounds();
@@ -235,12 +259,10 @@ function addFileLayer(name, geojson) {
   active.set(id, { leaflet, state: "visible", bounds: bounds.isValid() ? bounds : null });
   leaflet.addTo(map);
   renderActive();
-  if (bounds.isValid()) map.flyToBounds(bounds, { duration: 0.8, maxZoom: 16, padding: [40, 40] });
-  const avisos = [];
-  if (geojson.skipped.groundOverlay) avisos.push(`${geojson.skipped.groundOverlay} imagen(es) GroundOverlay`);
-  if (geojson.skipped.networkLink) avisos.push(`${geojson.skipped.networkLink} enlace(s) de red`);
-  if (avisos.length) toast(`${name}: no se dibujó ${avisos.join(" ni ")} (no compatible en esta versión).`, { tone: "warning", timeout: 6000 });
-  else toast(`${name}: ${geojson.features.length} elemento${geojson.features.length === 1 ? "" : "s"} en el mapa.`, { tone: "success" });
+  revealBounds(bounds);
+  const count = geojson.features.length;
+  if (skipped.length) toast(`${name}: ${count} elemento${count === 1 ? "" : "s"}; no se dibujó ${skipped.join(" ni ")}.`, { tone: "warning", timeout: 6000 });
+  else toast(`${name}: ${count} elemento${count === 1 ? "" : "s"} en el mapa.`, { tone: "success" });
 }
 
 async function loadFiles(fileList) {
@@ -255,13 +277,13 @@ async function loadFiles(fileList) {
 }
 
 const fileInput = $("#fileInput");
-fileInput.addEventListener("change", () => { loadFiles(fileInput.files); fileInput.value = ""; });
+fileInput.addEventListener("change", () => { const files = [...fileInput.files]; fileInput.value = ""; loadFiles(files); });
 const fileDrop = $("#fileDrop");
 ["dragenter", "dragover"].forEach(type => fileDrop.addEventListener(type, event => { event.preventDefault(); fileDrop.classList.add("is-dragover"); }));
 ["dragleave", "drop"].forEach(type => fileDrop.addEventListener(type, () => fileDrop.classList.remove("is-dragover")));
 on($("#activeList"), "click", "[data-zoom-layer]", (event, button) => {
   const entry = active.get(button.dataset.zoomLayer);
-  if (entry?.bounds) map.flyToBounds(entry.bounds, { duration: 0.8, maxZoom: 16, padding: [40, 40] });
+  if (entry?.bounds) revealBounds(entry.bounds);
 });
 
 on($("#catalog"), "change", "input[data-layer-id]", (event, input) => {

@@ -175,7 +175,8 @@ export function kmlToGeoJSON(kmlText) {
     features,
     skipped: {
       groundOverlay: all(doc, "GroundOverlay").length,
-      networkLink: all(doc, "NetworkLink").length
+      networkLink: all(doc, "NetworkLink").length,
+      track: all(doc, "Track").length // gx:Track / gx:MultiTrack (recorridos GPS); no se dibujan en esta versión
     }
   };
 }

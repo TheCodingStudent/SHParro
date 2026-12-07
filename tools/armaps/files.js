@@ -23,7 +23,8 @@ export async function readGeoFile(file) {
     kmlText = decodeKml(bytes);
   }
   const geojson = kmlToGeoJSON(kmlText);
-  if (!geojson.features.length && !geojson.skipped.groundOverlay && !geojson.skipped.networkLink) {
+  const { groundOverlay, networkLink, track } = geojson.skipped;
+  if (!geojson.features.length && !groundOverlay && !networkLink && !track) {
     throw new Error("El archivo no tiene puntos, líneas ni polígonos que mostrar.");
   }
   return { name: file.name, geojson };
