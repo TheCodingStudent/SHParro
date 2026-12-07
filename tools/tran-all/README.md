@@ -1,12 +1,10 @@
-# Transformador geodesico INEGI
+# Transformación de coordenadas INEGI (TRAN-ALL)
 
-Aplicacion estatica (HTML, CSS y JavaScript) para los 15 puntos de prueba precargados. No usa Python, Node.js ni backend.
+Herramienta estática (HTML, CSS y módulos JavaScript) de SHParro. No usa backend: el navegador consulta directamente los servicios de INEGI.
 
-## Ejecucion en Windows
+## Ejecución
 
-Puede abrir `index.html` directamente en un navegador moderno. Para que el navegador tenga menos restricciones sobre CORS, sirva la carpeta con cualquier servidor HTTP estatico que ya tenga instalado, por ejemplo un servidor disponible en el sistema, y abra `http://localhost:<puerto>/`.
-
-No se incluye ni se ejecuta un servidor Node.js ni Python.
+Sirve la raíz de SHParro con un servidor HTTP (por ejemplo `python -m http.server 8080`) y abre `http://localhost:8080/tools/tran-all/` o `http://localhost:8080/#tool=tran-all`. Los módulos ES no cargan con `file://`.
 
 ## Uso
 
@@ -18,11 +16,14 @@ Seleccione los marcos, zona y tipo de Z. TRAN-ALL trabaja con hemisferio norte, 
 
 Las respuestas se registran en el reporte detallado. Z nunca se interpreta como altura transformada; se conserva y se identifica como dato original.
 
-## Integración visual con SHParro
+## Estructura
 
-TRAN-ALL conserva su HTML, JavaScript y lógica independientes. La hoja de
-estilos fue adaptada al tema oscuro Monokai/VS Code usado por SHParro, sin
-modificar las llamadas a TRANINV ni TRANITRF ni la estructura de resultados.
+- `main.js`: interfaz (configuración, hoja de puntos, resultados).
+- `inegi.js`: rutas de transformación y llamadas a TRANINV y TRANITRF, incluida la lectura del ZIP.
+- `report.js`: reporte HTML imprimible.
+- Usa los componentes y el núcleo compartido de SHParro (`assets/`); ver `docs/design-guide.md`.
+
+Desde `localhost`, INEGI bloquea por CORS la descarga del ZIP de TRANITRF; la herramienta lo informa como error de conexión.
 
 - NAD27 <-> ITRF92: verificado por llamadas individuales contra TRANINV.
 - ITRF92 <-> ITRF2008: verificado desde navegador con `POST multipart/form-data` contra TRANITRF y descarga ZIP por `GET`.

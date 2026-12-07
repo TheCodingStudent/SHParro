@@ -1,6 +1,17 @@
 # SHParro
 
-SHParro es un portal personal estático para reunir herramientas HTML y JavaScript en una interfaz común inspirada en VS Code y el tema Sublime Monokai.
+Portal personal de herramientas web geoespaciales y de campo. Es un sitio estático (HTML, CSS y JavaScript sin paso de compilación) que reúne varias herramientas independientes en una misma interfaz.
+
+## Herramientas
+
+| Herramienta | Qué hace | Sin conexión |
+|---|---|---|
+| Transformación de coordenadas INEGI (`tran-all`) | UTM entre NAD27, ITRF92 e ITRF2008 con TRANINV y TRANITRF; reporte imprimible | No |
+| Conversor UTM (`utm-converter`) | UTM ⇄ geográficas por punto o por lote, cinco datums | Sí |
+| ArMAPS (`armaps`) | Visor Leaflet con mapas base y capas WMS/WMTS de INEGI, CONABIO, NASA y terrestris | No |
+| Consulta de elevaciones CEM (`cem-elevation`) | Elevación por punto o lote (WCS) y descarga de MDE por carta | No |
+| Notas de campo (`field-notes`) | Notas con fotos geolocalizadas, por proyecto, guardadas en el navegador | Sí |
+| Extractor de tablas (`table-extract`) | Visor local de PDFs y asignación de plantillas JSON | Sí |
 
 ## Ejecución local
 
@@ -10,56 +21,41 @@ Desde la raíz del proyecto:
 python -m http.server 8080
 ```
 
-Después abre <http://localhost:8080/>.
+Abre <http://localhost:8080/>. Se necesita un servidor HTTP: los módulos JavaScript no funcionan con `file://`.
 
 ## Publicación en GitHub Pages
 
-El repositorio está preparado para publicar desde la raíz de la rama `main`:
-
-```text
-https://thecodingstudent.github.io/SHParro/
-```
-
-En GitHub:
-
-1. Abre **Settings**.
-2. Entra en **Pages**.
-3. Selecciona **Deploy from a branch**.
-4. Elige `main` y carpeta `/ (root)`.
-5. Guarda los cambios.
+En **Settings → Pages** elige **Deploy from a branch**, la rama `master` y la carpeta `/ (root)`.
 
 ## Estructura
 
 ```text
 SHParro/
-├── index.html
-├── tools.json
-├── css/
-│   └── shparro.css
-├── js/
-│   └── shparro.js
-├── docs/
-│   └── integration.html
-└── Web/
-    └── TRAN-ALL/
+├── index.html              Shell: barra lateral, catálogo, paleta Ctrl+K, iframe por herramienta
+├── tools.json              Registro de herramientas
+├── assets/
+│   ├── icons.svg           Sprite de iconos
+│   ├── css/                tokens.css · base.css · components.css · shell.css
+│   └── js/
+│       ├── boot.js         Tema e indicador de iframe antes del primer pintado
+│       ├── shell.js        Lógica de la shell
+│       └── core/           Módulos compartidos (dom, ui, io, format, geodesy, sheet, theme, icons)
+├── tools/<id>/             Una carpeta por herramienta: index.html, <id>.css, main.js y módulos propios
+└── docs/                   Guía de diseño, contexto técnico, integración y catálogo de componentes
 ```
 
-## Herramienta inicial
+## Shell
 
-El prototipo incluye **Transformador geodésico INEGI (TRAN-ALL)**. Se carga dentro de un iframe, conserva su URL independiente y puede abrirse en otra pestaña desde la barra superior.
+- Barra lateral agrupada por categoría, contraíble en escritorio y como cajón en móvil.
+- Portada con catálogo, herramientas recientes y disponibilidad sin conexión.
+- Búsqueda con `Ctrl K` / `⌘K`, incluso con el foco dentro de una herramienta.
+- Tema claro, oscuro o del sistema; las herramientas lo siguen automáticamente.
+- Enlaces directos con `#tool=<id>`; cada herramienta conserva su estado al cambiar entre ellas.
 
-## Registro de herramientas
+## Documentación
 
-Todas las herramientas visibles se configuran en `tools.json`. La guía completa está disponible en [docs/integration.html](docs/integration.html).
-
-## Funciones incluidas
-
-- Barra lateral estilo VS Code.
-- Búsqueda con `Ctrl+K`.
-- Agrupación por categoría.
-- Estados de conexión online/offline.
-- Apertura integrada mediante iframe.
-- Apertura independiente.
-- Enlaces profundos con `#tool=<id>`.
-- Mensajes de éxito, información y error.
-- Diseño responsive para escritorio y móvil.
+- [Guía de diseño](docs/design-guide.md) — tokens, componentes y reglas de interfaz.
+- [Catálogo de componentes](docs/componentes.html) — ejemplos vivos de cada widget.
+- [Integrar una herramienta](docs/integration.html) — plantilla y registro en `tools.json`.
+- [Contexto técnico](docs/project-context.md) — decisiones y detalles a conservar.
+- [Checklist de regresión](docs/checklist-regresion.md) — qué probar tras cada cambio.

@@ -3,75 +3,119 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Integración de herramientas - SHParro</title>
-  <link rel="stylesheet" href="../css/shparro.css">
+  <title>Integrar una herramienta — SHParro</title>
+  <link rel="icon" href="../assets/favicon.svg" type="image/svg+xml">
+  <script src="../assets/js/boot.js"></script>
+  <link rel="stylesheet" href="../assets/css/tokens.css">
+  <link rel="stylesheet" href="../assets/css/base.css">
+  <link rel="stylesheet" href="../assets/css/components.css">
   <style>
-    body { overflow: auto; background: #18181b; }
-    .docs { max-width: 850px; margin: 0 auto; padding: 42px 24px 80px; line-height: 1.65; }
-    .docs a { color: #66d9ef; }
-    .docs h1, .docs h2 { line-height: 1.2; }
-    .docs h1 { font-size: 38px; }
-    .docs h2 { margin-top: 36px; padding-bottom: 8px; border-bottom: 1px solid var(--border); }
-    .docs code { border-radius: 3px; padding: 2px 5px; background: #27272c; color: #e6db74; }
-    .docs pre { overflow: auto; border: 1px solid var(--border); padding: 16px; background: #111113; color: #e7e7e7; }
-    .docs table { width: 100%; border-collapse: collapse; }
-    .docs th, .docs td { border-bottom: 1px solid var(--border); padding: 10px; text-align: left; vertical-align: top; }
-    .docs th { color: #bcbcc4; }
-    .back { display: inline-block; margin-bottom: 24px; color: var(--muted); text-decoration: none; }
+    .docs { max-width: 820px; line-height: 1.65; }
+    .docs h2 { margin-top: var(--sp-4); font-size: var(--fs-xl); }
+    .docs p, .docs li { color: var(--text-2); }
+    .docs ul, .docs ol { display: grid; gap: var(--sp-1); padding-left: var(--sp-5); }
+    .docs code { padding: 1px 5px; border-radius: var(--r-sm); background: var(--surface-3); color: var(--text); font-size: .9em; }
+    .docs pre { margin: 0; padding: var(--sp-4); overflow: auto; border: 1px solid var(--border); border-radius: var(--r-md); background: var(--surface); font-size: var(--fs-sm); line-height: 1.55; }
+    .docs pre code { padding: 0; background: none; }
+    .docs .sp-table td:first-child { white-space: nowrap; }
   </style>
 </head>
 <body>
-  <main class="docs">
-    <a class="back" href="../index.html">← Volver a SHParro</a>
-    <h1>Integrar una herramienta</h1>
-    <p>SHParro incluye interfaces estáticas mediante <code>iframe</code>. Cada herramienta conserva su HTML, CSS y JavaScript independientes.</p>
+  <main class="sp-page docs">
+    <a class="sp-btn sp-btn--ghost sp-btn--sm" href="../index.html" style="justify-self: start">
+      <svg class="sp-icon" aria-hidden="true"><use href="../assets/icons.svg#i-chevron-left"/></svg>Volver a SHParro
+    </a>
+    <header class="sp-page-header">
+      <div class="sp-page-header__text">
+        <span class="sp-eyebrow">Documentación</span>
+        <h1>Integrar una herramienta</h1>
+        <p class="sp-lead">Cada herramienta es una página independiente dentro de <code>tools/&lt;id&gt;/</code>. La shell la muestra en un iframe y también funciona abierta por separado.</p>
+      </div>
+    </header>
 
-    <h2>1. Colocar los archivos</h2>
-    <p>Agrega la aplicación dentro de <code>Web/&lt;nombre-herramienta&gt;/</code>. Debe tener un <code>index.html</code> accesible desde GitHub Pages.</p>
+    <h2>1. Crear la carpeta</h2>
+    <p>Usa el mismo nombre que el <code>id</code> del registro:</p>
+    <pre><code>tools/mi-herramienta/
+├── index.html
+├── mi-herramienta.css   ← sólo layout, con prefijo propio (p. ej. .mh-)
+└── main.js              ← módulo ES; servicios en módulos aparte</code></pre>
 
-    <h2>2. Registrar la herramienta</h2>
-    <p>Abre <code>tools.json</code> y añade un objeto. Ejemplo para una nueva herramienta:</p>
+    <h2>2. Partir de esta plantilla</h2>
+    <pre><code>&lt;!doctype html&gt;
+&lt;html lang="es-MX"&gt;
+&lt;head&gt;
+  &lt;meta charset="utf-8"&gt;
+  &lt;meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover"&gt;
+  &lt;title&gt;Mi herramienta — SHParro&lt;/title&gt;
+  &lt;link rel="icon" href="../../assets/favicon.svg" type="image/svg+xml"&gt;
+  &lt;script src="../../assets/js/boot.js"&gt;&lt;/script&gt;
+  &lt;link rel="stylesheet" href="../../assets/css/tokens.css"&gt;
+  &lt;link rel="stylesheet" href="../../assets/css/base.css"&gt;
+  &lt;link rel="stylesheet" href="../../assets/css/components.css"&gt;
+  &lt;link rel="stylesheet" href="./mi-herramienta.css"&gt;
+  &lt;script type="module" src="./main.js"&gt;&lt;/script&gt;
+&lt;/head&gt;
+&lt;body&gt;
+  &lt;main class="sp-page"&gt;
+    &lt;header class="sp-page-header"&gt;
+      &lt;div class="sp-page-header__text"&gt;
+        &lt;span class="sp-eyebrow"&gt;Categoría / Tema&lt;/span&gt;
+        &lt;h1&gt;Mi herramienta&lt;/h1&gt;
+        &lt;p class="sp-lead"&gt;Qué hace en una frase.&lt;/p&gt;
+      &lt;/div&gt;
+    &lt;/header&gt;
+    &lt;section class="sp-card"&gt;…&lt;/section&gt;
+  &lt;/main&gt;
+&lt;/body&gt;
+&lt;/html&gt;</code></pre>
+    <p>En <code>main.js</code> llama a <code>initTheme()</code> para seguir el tema de la shell, e importa lo que necesites de <code>../../assets/js/core/</code>. El encabezado se oculta solo cuando la página está dentro de la shell.</p>
+
+    <h2>3. Registrar la herramienta</h2>
+    <p>Añade un objeto a <code>tools.json</code> y, si quieres que funcione aunque falle esa carga, también al respaldo <code>FALLBACK_TOOLS</code> de <code>assets/js/shell.js</code>:</p>
     <pre><code>{
   "id": "mi-herramienta",
   "name": "Mi herramienta",
   "shortName": "MH",
-  "description": "Descripción breve de la herramienta.",
-  "category": "Utilidades generales",
-  "path": "./Web/MiHerramienta/index.html",
-  "status": "available",
+  "description": "Descripción breve mostrada en la tarjeta.",
+  "category": "Geodesia y coordenadas",
+  "path": "./tools/mi-herramienta/",
   "offline": false,
-  "icon": "M"
+  "icon": "globe",
+  "keywords": "términos extra para la búsqueda"
 }</code></pre>
 
-    <h2>Campos</h2>
-    <table>
-      <thead><tr><th>Campo</th><th>Uso</th></tr></thead>
-      <tbody>
-        <tr><td><code>id</code></td><td>Identificador único. Puede utilizarse en enlaces con <code>#tool=id</code>.</td></tr>
-        <tr><td><code>name</code></td><td>Nombre completo mostrado en tarjetas y barra superior.</td></tr>
-        <tr><td><code>description</code></td><td>Resumen corto mostrado en la tarjeta.</td></tr>
-        <tr><td><code>category</code></td><td>Agrupa herramientas en la cuadrícula y en el menú lateral.</td></tr>
-        <tr><td><code>path</code></td><td>Ruta relativa desde la raíz de SHParro.</td></tr>
-        <tr><td><code>status</code></td><td><code>available</code>, <code>requires</code>, <code>development</code> o <code>error</code>.</td></tr>
-        <tr><td><code>offline</code></td><td>Indica que la herramienta fue preparada para funcionar sin conexión.</td></tr>
-        <tr><td><code>icon</code></td><td>Texto corto o símbolo mostrado en la tarjeta.</td></tr>
-      </tbody>
-    </table>
+    <div class="sp-table-wrap">
+      <table class="sp-table">
+        <thead><tr><th>Campo</th><th>Uso</th></tr></thead>
+        <tbody>
+          <tr><td><code>id</code></td><td>Identificador único; nombre de la carpeta y ruta <code>#tool=id</code>.</td></tr>
+          <tr><td><code>name</code></td><td>Nombre completo en la barra lateral, la tarjeta y la barra superior.</td></tr>
+          <tr><td><code>shortName</code></td><td>Etiqueta corta en la tarjeta.</td></tr>
+          <tr><td><code>description</code></td><td>Resumen en la tarjeta y en la barra superior.</td></tr>
+          <tr><td><code>category</code></td><td>Agrupa en la barra lateral y en la portada. Reutiliza una categoría existente si encaja.</td></tr>
+          <tr><td><code>path</code></td><td>Ruta relativa a la raíz.</td></tr>
+          <tr><td><code>offline</code></td><td><code>true</code> si funciona sin internet; se muestra en la tarjeta.</td></tr>
+          <tr><td><code>icon</code></td><td>Nombre de un símbolo de <code>assets/icons.svg</code> sin el prefijo <code>i-</code>.</td></tr>
+          <tr><td><code>keywords</code></td><td>Opcional; términos adicionales para la búsqueda <code>Ctrl K</code>.</td></tr>
+        </tbody>
+      </table>
+    </div>
 
-    <h2>3. Abrir directamente</h2>
-    <p>Después de publicar el sitio, cualquier herramienta puede enlazarse así:</p>
-    <pre><code>https://thecodingstudent.github.io/SHParro/#tool=tran-all</code></pre>
+    <h2>4. Enlazar directamente</h2>
+    <pre><code>https://&lt;usuario&gt;.github.io/SHParro/#tool=mi-herramienta</code></pre>
 
-    <h2>Qué es un iframe</h2>
-    <p>Un <code>iframe</code> es una ventana HTML dentro de otra página. SHParro muestra cada herramienta dentro de esa ventana, aislando sus estilos y scripts. La herramienta puede seguir siendo instalada y usada en su URL original.</p>
-
-    <h2>Limitaciones en GitHub Pages</h2>
+    <h2>Limitaciones de un sitio estático</h2>
     <ul>
-      <li>GitHub Pages solo sirve archivos estáticos; no ejecuta Flask, Django ni Python.</li>
-      <li>Las interfaces deben funcionar con HTML, CSS y JavaScript del navegador.</li>
-      <li>Las APIs externas deben permitir CORS o proporcionar una solución JSONP/backend externa.</li>
-      <li>Para ejecutar el sitio localmente usa un servidor HTTP, no abras <code>index.html</code> mediante <code>file://</code>.</li>
+      <li>GitHub Pages sólo sirve archivos; no ejecuta Python ni otro backend.</li>
+      <li>Las APIs externas deben permitir CORS para consultarse desde el navegador.</li>
+      <li>Usa un servidor HTTP para probar localmente; los módulos ES no cargan con <code>file://</code>.</li>
     </ul>
+
+    <p>Antes de publicar, revisa la <a href="design-guide.md">guía de diseño</a> y el <a href="componentes.html">catálogo de componentes</a>.</p>
   </main>
+  <script type="module">
+    import { initTheme } from "../assets/js/core/theme.js";
+    initTheme();
+  </script>
 </body>
 </html>

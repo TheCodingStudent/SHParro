@@ -1,157 +1,149 @@
-# Guía de diseño visual e interacción de SHParro
+# Guía de diseño de SHParro
 
-Fuente canónica para implementar, revisar y continuar el diseño visual de SHParro. Las decisiones aquí descritas priorizan la homogeneidad entre la shell y todas las herramientas.
+Fuente canónica para diseñar, implementar y revisar cualquier pantalla de SHParro: la shell y todas las herramientas.
 
-## Inicio rápido para futuras sesiones
+## Antes de cambiar la interfaz
 
-Antes de cambiar la interfaz:
+1. Lee esta guía y abre el [catálogo de componentes](componentes.html) en claro y en oscuro.
+2. Usa un componente `sp-*` existente. Si ninguno sirve, revisa la regla para crear componentes (sección 4).
+3. Escribe sólo layout en la hoja de la herramienta (`tools/<id>/<id>.css`); nunca colores ni tamaños sueltos.
+4. Valida la herramienta abierta directamente y dentro de la shell, a 1280 px y a 390 px, en tema claro y oscuro.
+5. Repasa la [checklist de regresión](checklist-regresion.md) de la herramienta que tocaste.
 
-1. Lee esta guía y luego inspecciona la sección pertinente de [css/shparro.css](../css/shparro.css).
-2. Identifica la clase del `body` y el HTML de la pantalla en `index.html`; las herramientas se ejecutan como páginas independientes y también dentro de un iframe.
-3. Reutiliza un widget existente. No agregues otro componente compartido si el catálogo cubre el caso.
-4. Mantén en `css/shparro.css` todo estilo visual. Los `Web/*/styles.css` existen por compatibilidad y deben permanecer vacíos.
-5. Valida la herramienta directamente y desde la shell, en escritorio y alrededor de 390 px de ancho.
+## 1. Principios
 
-Si una regla nueva parece contradecir esta guía, inspecciona primero los patrones actuales y sus excepciones. No dupliques ni migres masivamente componentes sin necesidad para el cambio solicitado.
+SHParro es una herramienta técnica, clara y tranquila: precisa sin parecer industrial.
 
-## 1. Filosofía de producto
+- **Comprensión:** se entiende qué se ve, qué está activo y qué pasará después.
+- **Continuidad:** las herramientas conservan su estado; la navegación no obliga a empezar de nuevo.
+- **Eficiencia:** la acción principal está cerca del dato que la habilita.
+- **Confianza:** estados y errores siempre con texto o icono, nunca sólo con color.
+- **Calma:** movimiento sólo para orientar; contraste antes que decoración.
 
-SHParro es una herramienta geoespacial técnica, clara y tranquila: precisa sin parecer industrial, visualmente ligera y directa en cada tarea.
+## 2. Arquitectura de estilos
 
-- **Comprensión:** se entiende qué se ve, qué está activo y qué ocurrirá después.
-- **Continuidad:** navegación con contexto y sin saltos innecesarios.
-- **Eficiencia:** acciones frecuentes, próximas y con nombres claros.
-- **Confianza:** estados, errores y límites expresados con texto, no sólo con color.
-- **Calma:** movimiento y profundidad sólo cuando ayudan a entender la interfaz.
+Cada página carga, en este orden:
 
-## 2. Arquitectura de la experiencia y estilos
+| Archivo | Contenido |
+|---|---|
+| `assets/js/boot.js` | Script bloqueante: aplica el tema guardado y marca `html[data-embedded]` si la página está en el iframe de la shell. |
+| `assets/css/tokens.css` | Todos los valores: color (claro y oscuro), tipografía, espaciado, radios, sombras, capas y movimiento. |
+| `assets/css/base.css` | Reset, tipografía base, foco visible, `[hidden]`, scrollbars y `prefers-reduced-motion`. |
+| `assets/css/components.css` | Biblioteca `sp-*`. |
+| `assets/css/shell.css` *o* `tools/<id>/<id>.css` | Layout propio de la shell o de la herramienta. |
 
-La shell principal de [index.html](../index.html) ofrece inicio, búsqueda, menús, estado de conexión y carga de herramientas mediante iframe. Las herramientas se registran en [tools.json](../tools.json) y sus páginas están en [Web/](../Web/).
+Reglas:
 
-### Fuente única de estilos
-
-- [css/shparro.css](../css/shparro.css) es la fuente de verdad para tokens, shell, widgets y estilos específicos de cada herramienta.
-- La shell carga `./css/shparro.css`; cada herramienta carga `../../css/shparro.css`.
-- Cada documento tiene una clase en `body`: `shell-app`, `tool-armaps`, `tool-cem`, `tool-notes`, `tool-table-extract`, `tool-tran-all` o `tool-utilities`.
-- El CSS de la shell no se hereda en un iframe. Cada HTML de herramienta debe enlazar el archivo compartido directamente, para funcionar tanto integrada como independiente.
-- Los selectores de layout y comportamiento visual específicos deben estar bajo `body.tool-*`. No escribas reglas nuevas en los CSS locales vacíos ni añadas selectores globales que alcancen páginas de herramientas.
-- Dentro del CSS central, conserva las secciones existentes: base/tokens, shell, layouts de herramienta con scope y biblioteca compartida. Antes de insertar reglas, comprueba el orden de cascada y las reglas compartidas para evitar overrides accidentales.
-
-La shell conserva navegación/rutas `#tool=<id>` y los iframes montados cuando sea posible. Los menús Archivo y Herramientas se cierran al seleccionar fuera, incluso dentro del iframe, y con `Escape`.
+- Ningún color, sombra o radio fuera de `tokens.css`. Las hojas de herramienta sólo usan `var(--…)`.
+- Las clases propias de una herramienta llevan un prefijo corto (`am-` ArMAPS, `cem-`, `te-`, `utm-`, `notes-`, `tran-`) para no chocar con otras.
+- Dentro de la shell (`html[data-embedded]`), `.sp-page-header` se oculta: la barra superior de la shell ya nombra la herramienta y el espaciado superior es uniforme.
 
 ## 3. Lenguaje visual
 
-### Tono y paleta
+### Color
 
-La interfaz actual combina canvas marfil, superficies claras, texto carbón e índigo. Mantén este lenguaje existente; evita introducir un azul alternativo o una nueva paleta por herramienta.
+| Token | Uso | Claro | Oscuro |
+|---|---|---|---|
+| `--bg`, `--bg-subtle` | Fondo de página, barra lateral | `#f3efe8`, `#ebe5dc` | `#141519`, `#1a1b20` |
+| `--surface`, `--surface-2`, `--surface-3` | Tarjetas, superficies secundarias, controles hundidos | `#fffdf9`, `#f8f4ee`, `#efe9e0` | `#1f2026`, `#25262d`, `#2d2e36` |
+| `--text`, `--text-2`, `--text-3` | Texto principal, secundario, terciario | `#22242a`, `#4f525a`, `#62656d` | `#edece8`, `#c2c1bb`, `#9e9d98` |
+| `--border`, `--border-strong` | Separadores, bordes de control | `#e0d8cc`, `#c9bfb1` | `#32333b`, `#464751` |
+| `--accent`, `--accent-soft`, `--accent-text` | Acción principal, selección, foco | `#3f4aa0`, `#e8eaf7`, `#36408f` | `#8e98ea`, `#272a46`, `#aeb5f4` |
+| `--success`, `--warning`, `--danger` (+ `-soft`) | Estados | `#2c6a48`, `#855700`, `#b42a22` | `#74c79a`, `#e6b65c`, `#f2948b` |
 
-| Token CSS | Uso | Valor actual |
+Todas las combinaciones de texto sobre fondo usadas por los componentes superan 4.5:1 (WCAG AA) en ambos temas. Si agregas un token, verifica su contraste con los fondos donde aparecerá.
+
+### Tipografía
+
+- Interfaz: `--font-sans` (Segoe UI Variable, Inter, sistema). Títulos: `--font-display`.
+- Coordenadas, números y claves: `--font-mono` con `font-variant-numeric: tabular-nums`.
+- Escala: `--fs-2xs` 11 px · `--fs-xs` 12 · `--fs-sm` 13 · `--fs-md` 14 (base) · `--fs-lg` 16 · `--fs-xl` 20 · `--fs-2xl` 26 · `--fs-3xl` fluida.
+
+### Espacio, forma y profundidad
+
+- Espaciado en múltiplos de 4 px (`--sp-1` … `--sp-12`).
+- Radios: `--r-sm` 6 · `--r-md` 10 (controles) · `--r-lg` 14 (tarjetas) · `--r-xl` 20 (diálogos, paneles).
+- Sombras: `--shadow-sm` en tarjetas, `--shadow-md` en elementos flotantes, `--shadow-lg` en diálogos y toasts.
+- Translucidez sólo sobre el mapa (`--glass` en ArMAPS).
+
+### Iconos
+
+Sprite en `assets/icons.svg` (trazo de 2 px, cuadrícula de 24). En HTML: `<svg class="sp-icon" aria-hidden="true"><use href="../../assets/icons.svg#i-nombre"/></svg>`. En JS: `icon("nombre")` de `core/icons.js`. Un botón sólo con icono necesita `aria-label`.
+
+## 4. Componentes
+
+Ejemplos vivos en [componentes.html](componentes.html).
+
+| Componente | Clases | Uso |
 |---|---|---|
-| `--canvas` | Fondo general | `#ebe5dc` |
-| `--surface`, `--surface-solid` | Tarjetas y superficies | blanco translúcido / `#fffdf9` |
-| `--surface-raised` | Controles elevados | `#f5f1eb` |
-| `--ink` | Texto principal | `#2d2d2d` |
-| `--muted`, `--quiet` | Texto secundario | `#6f6f6f`, `#929292` |
-| `--line` | Bordes y separadores | `rgba(45,45,45,.16)` |
-| `--accent` | Acción, selección y foco | `#414b99` |
-| `--success` | Estado satisfactorio | `#366b50` |
-| `--warning` | Alerta/error | `#ff4b48` |
-| `--radius-card`, `--radius-control` | Radios compartidos | `16px`, `10px` |
+| Página | `.sp-page` (`--wide`), `.sp-page-header`, `.sp-eyebrow`, `.sp-lead` | Contenedor y encabezado de cada herramienta. |
+| Layout | `.sp-stack`, `.sp-cluster`, `.sp-grid` (`--sp-min`, `--sp-gap`), `.sp-spacer` | Pilas, filas que se ajustan y grillas fluidas. |
+| Tarjeta | `.sp-card` (`--muted`, `--flush`), `__header`, `__heading`, `__title`, `__subtitle`, `__footer` | Agrupar contenido; el pie lleva el estado y la acción principal. |
+| Botón | `.sp-btn` + `--primary`, `--ghost`, `--danger`, `--destructive`, `--sm`, `--lg`, `--icon`, `--block` | Una sola acción primaria por zona. `aria-pressed="true"` para alternar. |
+| Campo | `.sp-field` con `.sp-input`, `.sp-select`, `.sp-textarea`; `__hint`, `__error`; `.sp-search` | Etiqueta visible siempre. Error con `aria-invalid` y texto. |
+| Pestañas y segmentado | `.sp-tabs` (`--fill`) + `.sp-tab` | `role="tab"` + `aria-selected` con `initTabs()`; o `aria-pressed` como control segmentado. |
+| Pasos | `.sp-steps` > `.sp-step[data-state="done\|current"]` | Flujos de varias etapas (TRAN-ALL). |
+| Estado | `.sp-badge` (`--accent`, `--success`, `--warning`, `--danger`, `--dot`), `.sp-count`, `.sp-status[data-tone]`, `.sp-notice` (`--success`, `--warning`, `--danger`) | `setStatus()` y `notice()` de `core/ui.js` añaden el icono. |
+| Vacío | `.sp-empty` | Explica por qué no hay contenido y cómo empezar. |
+| Tabla | `.sp-table-wrap` (`--table-max-h`) > `.sp-table`; celdas `.is-num`, `.is-index`, `.is-action`, `.is-wrap` | Desplazamiento interno; encabezado fijo. |
+| Hoja editable | `createSheet()` de `core/sheet.js` | Captura y pegado desde Excel. |
+| Resultado | `.sp-result`, `.sp-result__grid`, `.sp-metric` (`--hero`), `.sp-kv` | Valores calculados o consultados. |
+| Carga de archivos | `.sp-dropzone`, `.sp-file` | Zona de arrastre o botón con `input[type=file]`. |
+| Despliegue | `.sp-disclosure` con `.sp-disclosure__chevron` | `<details>` con estilo. |
+| Diálogo | `confirmDialog()`, `promptDialog()` | `<dialog>` nativo con foco atrapado y `Escape`. |
+| Aviso temporal | `toast()` | Confirmaciones breves; los errores también se anuncian. No lo uses para algo que el usuario deba leer con calma. |
 
-Usa tokens existentes en lugar de copiar valores. El color no debe ser el único indicador de estado. No introduzcas blur o sombras si no mejoran la separación; contraste primero.
+Para crear un componente nuevo:
 
-### Tipografía y materiales
+1. Confirma que no existe en el catálogo.
+2. Debe repetirse en al menos dos herramientas, o resolver una necesidad real de accesibilidad o de estado.
+3. Va en `components.css`, se documenta aquí y en `componentes.html`.
+4. Una diferencia de contenido no justifica un componente ni un modificador.
 
-- Interfaz: `"Segoe UI Variable"`, `"Segoe UI"`, Inter, sans-serif.
-- Coordenadas y valores técnicos: Consolas/monospace.
-- Canvas claro; tarjetas con borde fino, radio generoso y sombra moderada.
-- Toolbar y menús pueden usar translucidez/blur con contraste suficiente.
-- En el conversor UTM, la superficie del datum permanece sin sombra.
+Lo que sólo usa una herramienta (controles del mapa, miniaturas de PDF) vive en su hoja con su prefijo.
 
-## 4. Catálogo de widgets compartidos
+## 5. JavaScript compartido
 
-Las clases `sp-*` son la API para markup nuevo. Sus estilos viven en la sección **Shared widget library** de `css/shparro.css`.
+| Módulo | Para qué |
+|---|---|
+| `dom.js` | `$`, `$$`, `html` (plantillas que escapan los datos), `render`, `on` (delegación), `createId`, `plural`. |
+| `ui.js` | `toast`, `setStatus`, `notice`, `setBusy`, `flashLabel`, `confirmDialog`, `promptDialog`, `initTabs`. |
+| `io.js` | `copyText`, `downloadBlob`, `downloadCsv`, `downloadJson`, `toTsv`, `toCsv`, `parsePastedTable`. |
+| `format.js` | `parseNumber` (coma o punto decimal), `formatNumber`, `fixed`, `normalizeText`, `matchesQuery`. |
+| `geodesy.js` | Elipsoides, UTM ⇄ geográficas, zonas, DMS y lectura de ángulos. |
+| `sheet.js` | Hoja editable con pegado de Excel, navegación y columnas de resultado. |
+| `theme.js` | Preferencia de tema compartida entre la shell y las herramientas. |
+| `icons.js` | `icon(nombre)`. |
 
-| Widget | Clases | Uso |
-|---|---|---|
-| Botón | `.sp-button` + `--primary`, `--secondary`, `--quiet`, `--danger` o `--compact` | Acción etiquetada. Usa `.sp-button.sp-button--icon` sólo para iconos inequívocos con nombre accesible. |
-| Campo | `.sp-field` con un control `.sp-control` | Etiqueta y control de formulario. |
-| Superficie | `.sp-card`, `.sp-toolbar` | Contenido agrupado y barra de acciones. |
-| Navegación | `.sp-tabs` con `.sp-tab` | Pestañas; refleja selección con `aria-selected="true"` o `aria-current="true"`. |
-| Badge | `.sp-badge` con `--success`, `--warning` o `--error` | Estado compacto o metadato. |
-| Aviso | `.sp-notice` con `--success`, `--warning` o `--error` | Mensaje con contexto; el texto explica el estado. |
-| Estado | `.sp-status` con `--success`, `--warning` o `--error` | Resultado, disponibilidad o error en línea. |
-| Estado vacío | `.sp-empty-state` | Explica por qué no hay contenido y cuál es el siguiente paso. |
-| Tabla | `.sp-table-wrap` > `.sp-table`; `.sp-table-actions` | Tabla con scroll interno y grupo de acciones. |
-| Toast | `.sp-toast-region` > `.sp-toast` | Confirmación temporal; errores con `.sp-toast--error`. `.toast-region` sigue disponible como alias. |
+Reglas:
 
-Los nombres antiguos de componentes siguen estilizados como aliases para no obligar a reescribir todo el markup en un solo cambio. Al modificar una pantalla existente, migra sólo los componentes que toques; no mantengas dos estilos nuevos paralelos para el mismo patrón.
+- Todo texto que provenga del usuario o de un servicio se inserta con `html```.
+- El JS selecciona elementos por `id` o `data-*`, no por clases de estilo.
+- La lógica de servicios (INEGI, Nominatim, IndexedDB) va en un módulo aparte de la vista.
 
-### Regla estricta para crear widgets
+## 6. Interacción y accesibilidad
 
-1. Busca primero en este catálogo y en los aliases existentes.
-2. Crea un widget compartido sólo si el patrón se repite en al menos dos herramientas/pantallas o si una necesidad real de accesibilidad/estado complejo lo justifica.
-3. Una diferencia de contenido no justifica un nuevo widget ni un modificador. Añade variantes sólo si cambian comportamiento o significado visual de forma consistente.
-4. Mantén patrones únicos como controles específicos del mapa de ArMAPS o diálogos dentro de sus reglas `body.tool-armaps ...`; centralizado no significa que todo sea un widget.
-5. Reutiliza tokens y no cambies el layout de una herramienta como efecto colateral de un widget.
-
-## 5. Reglas de interacción y accesibilidad
-
-- Botones y controles deben nombrar su acción. Iconos solos necesitan `aria-label` o nombre accesible equivalente.
-- Conserva foco de teclado claramente visible; las pestañas comunican su selección también semánticamente.
-- Errores, advertencias, éxito y vacíos necesitan texto o semántica, no sólo color.
-- Usa `aria-live` para resultados/errores que aparecen dinámicamente cuando sea apropiado.
-- Mantén `prefers-reduced-motion`; nunca sacrifiques funcionalidad al reducir animaciones.
-- Prefiere `transform` y `opacity` para movimiento. `will-change` sólo durante movimiento activo.
-- No dependas de hover y no dispares acciones por arrastres accidentales.
-- No limites datos válidos (`maxlength`) para resolver un problema de ancho; controla el ancho visual.
-
-## 6. Patrones específicos de herramientas
-
-Estas reglas son excepciones de layout, no widgets generales. Sus estilos continúan centralizados y scoped en `css/shparro.css`.
-
-### ArMAPS
-
-- Sidebar de capas colapsada por defecto en escritorio; en móvil desaparece con su botón lateral.
-- Dynamic island móvil concentra búsqueda de lugares, zoom, basemap y ubicación; la búsqueda de capas permanece como patrón específico.
-- Vista inicial móvil centrada en México; escritorio conserva su encuadre independiente.
-- El selector de basemap se cierra al seleccionar fuera.
-- Las capas tienen palabras clave útiles para fuente, tipo de servicio y temática.
-
-### Conversor UTM
-
-- Escritorio conserva tarjetas independientes para coordenadas individuales y hoja de coordenadas.
-- En móvil ambas secciones viven en una tarjeta con pestañas.
-- Orden móvil: título/subtítulo, datum, tipo de conversión y contenido.
-- Datum sin sombra; pestañas y acciones compactas pero táctiles.
-
-### Transformación INEGI
-
-- La sección de puntos originales se titula “Datos de entrada”.
-- La tabla móvil conserva formato tabular y desplazamiento horizontal interno.
-- Columnas `ID`, `Este`, `Norte` y `Z` alineadas con ancho visual de hasta `12ch`; no limitar los valores editables.
-
-### CEM
-
-- Formularios, pestañas, superficies y acciones usan escala compartida.
-- Resultados separan consulta, estado, elevación y descargas.
+- Toda acción tiene un nombre visible o `aria-label`. El foco siempre es visible.
+- Los resultados que aparecen solos usan `role="status"` o `aria-live`.
+- Las acciones lentas muestran progreso (`setBusy`, `setStatus(…, "busy")`) y no bloquean la lectura.
+- Los errores dicen qué pasó y qué hacer; en un lote, el error afecta a su fila, no a todo el lote.
+- Las acciones destructivas piden confirmación con `confirmDialog({ tone: "danger" })`.
+- No se depende del hover; las zonas táctiles miden al menos 40 px en móvil.
+- Se respeta `prefers-reduced-motion`; el movimiento usa `transform` y `opacity`.
+- No limites datos válidos (`maxlength`) para resolver un problema de ancho.
 
 ## 7. Responsive
 
-- Breakpoint común: `max-width: 760px`; algunos detalles de tablas pueden usar `520px`.
-- Escritorio: grillas fluidas, espacio suficiente y herramienta ocupando el área disponible de la shell.
-- Móvil: una columna, acción principal accesible, controles táctiles normalmente de `36–40px`, textos de control de `10–12px`.
-- Reduce padding/escala con criterio; no reduzcas el contraste ni vuelvas difícil tocar controles.
-- No debe haber overflow horizontal del documento. Las tablas pueden desplazarse dentro de su propio contenedor.
-- No dependas de hover. Valida especialmente en unos `390px` y en escritorio alrededor de `1280px`.
+- Punto de corte principal: `max-width: 760px`. Intermedios: 960 px (columnas laterales) y 1180 px (Extractor).
+- En móvil: una columna, controles de 40 px (`--control-h`), la barra lateral de la shell como cajón y el panel de ArMAPS como bottom sheet.
+- Nunca hay desbordamiento horizontal del documento; las tablas se desplazan dentro de `.sp-table-wrap`.
 
-## 8. Checklist antes de terminar cambios visuales
+## 8. Checklist antes de terminar
 
-- [ ] Reutilicé el widget y los tokens existentes; no dupliqué un patrón.
-- [ ] Los estilos nuevos están en `css/shparro.css` y el layout específico está bajo el scope correcto.
-- [ ] La página carga estilos de forma independiente y dentro del iframe.
-- [ ] Revisé estados iniciales, activos, vacíos, error, foco y deshabilitados que correspondan.
-- [ ] Comprobé escritorio y móvil; no hay overflow horizontal accidental.
-- [ ] El contenido de estados sigue entendible sin depender sólo del color.
-- [ ] Respeta `prefers-reduced-motion`.
-- [ ] `git diff --check` no reporta errores.
+- [ ] Usé componentes y tokens existentes; la hoja de la herramienta sólo tiene layout.
+- [ ] Funciona directa y dentro de la shell, a 1280 px y 390 px, en claro y oscuro.
+- [ ] Revisé estados vacío, cargando, éxito, error, foco y deshabilitado.
+- [ ] Los estados se entienden sin color.
+- [ ] Sin errores en la consola ni desbordamiento horizontal.
+- [ ] Pasé la [checklist de regresión](checklist-regresion.md) de la herramienta.
+- [ ] `git diff --check` sin errores.

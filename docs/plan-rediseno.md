@@ -39,7 +39,7 @@ assets/
     components.css         # widgets sp-*
     shell.css              # sidebar, portada-catálogo, iframe
   js/
-    core/                  # módulos compartidos (dom, ui, io, format, geodesy, sheet, page, theme, icons)
+    core/                  # módulos compartidos (dom, ui, io, format, geodesy, sheet, theme, icons)
     shell.js               # registro, sidebar, catálogo, paleta Ctrl+K, rutas #tool=
 tools/<id>/                # una carpeta por herramienta, con el mismo nombre que su id
   index.html  <id>.css  main.js  (+ módulos propios)
@@ -48,31 +48,19 @@ docs/
 
 Cada herramienta carga `tokens + base + components + su propia hoja` y sus módulos JS (`type="module"`). Desaparecen `Web/`, `css/shparro.css`, `js/shparro.js` y los `styles.css` vacíos.
 
+## Estado: todas las fases completadas
+
 Fase 0 completada: capturas de referencia tomadas e inventario en [checklist-regresion.md](checklist-regresion.md).
 Fase 1 completada: tokens claro/oscuro con contraste AA verificado, componentes `sp-*`, sprite de iconos y núcleo JS (`dom`, `ui`, `io`, `format`, `geodesy`, `sheet`, `theme`, `icons`); catálogo vivo en [componentes.html](componentes.html).
 Fase 2 completada: shell con sidebar por categorías (colapsable; drawer en móvil), portada-catálogo con recientes, paleta `Ctrl K`, selector de tema, iframes persistentes por herramienta e iconos SVG.
 Fase 4 completada: Conversor UTM, TRAN-ALL y CEM migrados al núcleo compartido (hoja editable común, servicios INEGI separados de la vista, errores por fila, progreso visible). Probado en vivo: TRANINV y CEM WCS responden; la descarga del ZIP de TRANITRF está bloqueada por CORS desde localhost (comportamiento previo, sin cambios).
 Fase 5 completada: Notas de campo (IndexedDB en `db.js` con los mismos nombres, diálogos nativos, zona de carga, miniaturas, ubicación reintentable) y Extractor de tablas (tres paneles, visor con zona de arrastre, miniaturas con estado de plantilla, corrección del estado vacío sobre el canvas).
 Fase 6 completada: ArMAPS con catálogo de capas como datos (`layers.js`), zonas independientes (búsqueda, panel/bottom sheet, controles, coordenadas), búsqueda de capas disponible en móvil, lista de capas activas con opacidad, buscador de lugares con varios resultados y vistas previas reales de mapas base. Se eliminó `css/shparro.css` (4,986 líneas).
+Fase 3 completada dentro de las fases 4–6: ninguna herramienta duplica utilidades y todo HTML con datos usa `html``.
+Fase 7 completada: README, guía de diseño, contexto técnico, guía de integración y registro de mejoras actualizados; validación final de las 6 herramientas en la shell a 1280 y 390 px, claro y oscuro, sin desbordamiento ni errores de consola.
 
-## Fases
+## Por verificar fuera de localhost
 
-### Fase 3 — Migración al núcleo JS compartido
-- Migrar las utilidades duplicadas de las 6 herramientas a `assets/js/core/*` (se hace junto con cada herramienta en las fases 4–6).
-- Reemplazar `innerHTML` con datos del usuario por `html```.
-
-### Fase 7 — Cierre
-- Actualizar `design-guide.md`, `project-context.md`, `README.md` (el README dice `main` y la rama real es `master`) y cerrar los hallazgos de `mejoras-ui-ux.md`.
-- Validación final con la checklist de la guía en 1280 px y 390 px, integrado e independiente, claro y oscuro.
-
-## Validación por fase
-
-- Servir con `python -m http.server 8080` y revisar cada herramienta directa y dentro de la shell.
-- Checklist de regresión funcional de la Fase 0.
-- `git diff --check` y un commit por fase para poder revertir por partes.
-
-## Riesgos
-
-- **ArMAPS** concentra la complejidad visual y el acoplamiento JS↔CSS: va al final, con el sistema ya probado.
-- **Servicios INEGI** (TRAN-ALL, CEM, ArMAPS) no se pueden probar sin red; se conservan intactas las llamadas y solo se reorganiza su código.
-- **ES modules** requieren servir por HTTP (no `file://`), algo que ya exige el proyecto.
+- Desde la URL publicada en GitHub Pages: descarga del ZIP de TRANITRF y catálogo del Mapa Digital v6.1 (INEGI los bloquea por CORS desde `localhost`).
+- En un teléfono real: GPS de Notas de campo y ArMAPS, cámara al adjuntar fotos y bottom sheet de ArMAPS.
+- Los datos existentes de Notas de campo en el navegador habitual (mismos nombres de IndexedDB).

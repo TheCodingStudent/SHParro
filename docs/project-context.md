@@ -1,69 +1,50 @@
 # Contexto técnico de SHParro
 
-Referencia breve para continuar el desarrollo sin reconstruir el estado del proyecto.
+Referencia breve para continuar el desarrollo sin reconstruir el estado del proyecto. Las reglas de interfaz están en [design-guide.md](design-guide.md).
 
 ## Proyecto
 
-- Aplicación web estática en HTML, CSS y JavaScript vanilla.
-- La shell principal está en [index.html](../index.html), con navegación, menús Archivo/Herramientas y carga de herramientas mediante iframe.
-- El registro de herramientas está en [tools.json](../tools.json).
-- Las herramientas independientes viven dentro de [Web/](../Web/).
+- Sitio estático: HTML, CSS y JavaScript con módulos ES, sin compilación ni dependencias instaladas.
+- Se sirve con cualquier servidor HTTP (`python -m http.server 8080`) y se publica en GitHub Pages desde la raíz de `master`.
+- Dependencias externas por CDN: Leaflet 1.9.4 (ArMAPS) y geotiff.js 2.1.3 (CEM). pdf.js va incluido en `tools/table-extract/vendor/`.
 
-## Herramientas actuales
+## Shell
 
-| ID | Herramienta | Archivos principales |
-|---|---|---|
-| `armaps` | ArMAPS | `Web/ArMAPS/index.html`, `app.js`, `styles.css` (vacío; estilos en `css/shparro.css`) |
-| `utm-converter` | Conversor UTM | `Web/Utilities/index.html`, `app.js`, `styles.css` (vacío; estilos en `css/shparro.css`) |
-| `tran-all` | Transformación de coordenadas INEGI | `Web/TRAN-ALL/index.html`, `app.js`, `styles.css` (vacío; estilos en `css/shparro.css`) |
-| `cem-elevation` | Consulta de elevaciones CEM | `Web/CEM/index.html`, `styles.css` (vacío; estilos en `css/shparro.css`) |
-| `field-notes` | Notas de campo | `Web/NOTES/index.html`, `app.js`, `styles.css` (vacío; estilos en `css/shparro.css`) |
-| `table-extract` | Extractor de tablas | `Web/TABLE-EXTRACT/index.html`, `app.js`, `styles.css` (vacío; estilos en `css/shparro.css`) |
+- `index.html` + `assets/js/shell.js` + `assets/css/shell.css`.
+- Lee `tools.json` (si falla usa el respaldo interno en `shell.js`, que debe mantenerse en sincronía).
+- Rutas: `#tool=<id>` abre una herramienta; sin hash, la portada. El botón Atrás del navegador funciona.
+- Cada herramienta abierta conserva su iframe oculto, por lo que mantiene su estado al cambiar entre herramientas. "Recargar" reinicia sólo la activa.
+- `Ctrl K` / `⌘K` abre la paleta también con el foco dentro de una herramienta (la shell escucha el teclado del iframe, que es del mismo origen).
+- Preferencias en `localStorage`: `shparro.theme` (`auto`, `light`, `dark`), `shparro.sidebar`, `shparro.recentTools`.
 
-## Decisiones de interfaz móvil
+## Herramientas
 
-- El breakpoint principal móvil es `max-width: 760px`; algunas tablas usan `max-width: 520px`.
-- La vista de escritorio debe conservar su layout y dimensiones actuales.
-- Los controles móviles deben ser táctiles, compactos y visualmente uniformes: botones aproximadamente de 36–40 px de alto y texto de 10–12 px según el contexto.
-- No debe haber desbordamiento horizontal de la página; las tablas pueden tener desplazamiento horizontal interno.
+| ID | Carpeta | Módulos | Notas |
+|---|---|---|---|
+| `tran-all` | `tools/tran-all/` | `main.js` (vista), `inegi.js` (TRANINV, TRANITRF, ZIP), `report.js` | Ver `tools/tran-all/README.md` para los formatos verificados de INEGI. |
+| `utm-converter` | `tools/utm-converter/` | `main.js` | Elipsoide según datum: WGS84, Clarke 1866 (NAD27) o GRS80 (ITRF). La zona puede calcularse automáticamente en geográficas → UTM. |
+| `armaps` | `tools/armaps/` | `main.js`, `layers.js` (catálogo y mapas base) | El catálogo es de datos: agregar una capa es agregar un objeto en `layers.js`. Mapa base en `shparro.armaps.basemap`. |
+| `cem-elevation` | `tools/cem-elevation/` | `main.js` | WCS `cem30_workespace` y catálogo `getF10KDescarga.do`. |
+| `field-notes` | `tools/field-notes/` | `main.js`, `db.js` | **No renombrar** IndexedDB `SHParroFieldNotes` v1, sus stores `projects`/`notes` ni `localStorage["shparro.activeFieldProject"]`: contienen los datos del usuario. |
+| `table-extract` | `tools/table-extract/` | `main.js`, `vendor/pdf.*.mjs`, `templates.json` | Fase 1 de [table-extract.md](table-extract.md). |
 
-### ArMAPS
+## Comportamiento externo conocido
 
-- En móvil la sidebar desaparece completamente.
-- La búsqueda de capas aparece en el dynamic island y las sugerencias se muestran solo durante una búsqueda.
-- Las sugerencias tienen máximo tres opciones visibles, son desplazables y permiten activar/desactivar o descartar una capa.
-- Los menús Archivo/Herramientas se cierran al hacer clic fuera, incluido el iframe.
-- El mapa inicia centrado en México en móvil usando `MOBILE_MEXICO_CENTER`; escritorio conserva su centro original.
-- La sidebar de capas está colapsada por defecto.
+- Desde `localhost`, INEGI bloquea por CORS la descarga del ZIP de TRANITRF y el `GetCapabilities` del Mapa Digital v6.1. Las herramientas muestran el error de forma legible. TRANINV, el WCS del CEM y los WMS de INEGI sí responden.
+- Nominatim (búsqueda de lugares en ArMAPS) sólo se consulta al enviar la búsqueda, respetando su política de uso.
 
-### Conversor UTM
+## Decisiones de interfaz
 
-- En móvil, las secciones de coordenadas individuales y hoja de coordenadas están dentro de una tarjeta con pestañas.
-- El datum de origen aparece como tarjeta independiente antes del conversor.
-- El recuadro de datum no tiene sombra.
-- El título y subtítulo aparecen antes del datum en móvil.
+- Paleta marfil, índigo y carbón con tema oscuro; contraste AA verificado.
+- Navegación por barra lateral con categorías; en móvil es un cajón.
+- En el iframe, las herramientas ocultan su encabezado y usan el mismo espaciado superior.
+- ArMAPS: zonas fijas (búsqueda arriba a la izquierda, panel de capas a la izquierda o bottom sheet en móvil, controles a la derecha, coordenadas abajo a la derecha). El panel inicia cerrado.
+- Conversor UTM: en móvil, las secciones individual y hoja van en pestañas y la ficha del datum se pliega.
+- Las hojas de captura (TRAN-ALL, UTM, CEM) usan el mismo componente `createSheet()`.
 
-### Transformación INEGI
+## Validación
 
-- La sección antes llamada “Puntos originales” ahora se titula “Datos de entrada”.
-- En móvil la tabla editable usa columnas fijas alineadas con entradas de máximo `12ch`.
-- Las entradas no tienen `maxlength`; valores largos siguen siendo editables.
-- El índice y la columna de eliminación son más estrechos.
-
-## Estilo y mantenimiento
-
-- La guía visual está en [docs/design-guide.md](design-guide.md).
-- Todo el CSS vive en [css/shparro.css](../css/shparro.css): tokens, shell, widgets compartidos y layouts scoped por herramienta.
-- La shell usa `body.shell-app`; cada página de herramienta enlaza `../../css/shparro.css` y usa su `body.tool-*`. El CSS de la shell no se hereda dentro del iframe.
-- Los seis `Web/*/styles.css` están vacíos por diseño; no volver a agregar reglas ahí.
-- Para markup nuevo, reutilizar la API `.sp-*` descrita en la guía. Mantener layouts únicos bajo el scope de su herramienta; no convertirlos en widgets sin reutilización real.
-- Usar `apply_patch` para editar archivos.
-- Validar cambios responsivos en aproximadamente 390 px y escritorio en aproximadamente 1280 px.
-- Ejecutar `git diff --check` después de editar.
-- No modificar el layout de escritorio cuando el requerimiento sea móvil.
-
-## Validación rápida
-
-- Abrir `index.html` y seleccionar cada herramienta mediante `#tool=<id>`.
-- Las herramientas se prueban dentro del iframe de la shell y también pueden abrirse directamente desde sus rutas en `Web/`.
-- Revisar especialmente overflow horizontal, alturas de botones, legibilidad y orden visual en móvil.
+- Abre cada herramienta directamente (`/tools/<id>/`) y desde la shell (`/#tool=<id>`).
+- Revisa 1280 px y 390 px, claro y oscuro, sin desbordamiento horizontal ni errores en consola.
+- Sigue la [checklist de regresión](checklist-regresion.md).
+- Ejecuta `git diff --check` antes de hacer commit.
