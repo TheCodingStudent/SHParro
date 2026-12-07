@@ -1,0 +1,70 @@
+# Checklist de regresión funcional
+
+Inventario de lo que cada herramienta debe seguir haciendo después de cualquier cambio de interfaz. Prueba cada punto abriendo la herramienta directamente (`/tools/<id>/`) y desde la shell (`/#tool=<id>`).
+
+## Shell
+
+- [ ] Carga el registro desde `tools.json`; si falla, usa el respaldo interno y avisa.
+- [ ] `#tool=<id>` abre la herramienta al cargar la página; un id inexistente muestra un error.
+- [ ] Búsqueda de herramientas con `Ctrl+K` / `⌘K` y cierre con `Escape`.
+- [ ] Indicador de conexión online/offline que cambia en vivo.
+- [ ] Abrir la herramienta en una pestaña nueva.
+
+## Transformación INEGI (`tran-all`)
+
+- [ ] Configuración obligatoria: marco origen, marco destino, zona UTM (11–16) y tipo de Z.
+- [ ] Tabla editable ID / Este / Norte / Z: agregar fila, eliminar fila, limpiar, intercambiar Este/Norte.
+- [ ] Pegar desde Excel varias filas y columnas a partir de la celda activa; detecta y omite encabezados.
+- [ ] Números con coma o punto decimal y separadores de miles (`2,345,678.12`, `2.345.678,12`).
+- [ ] El botón Transformar se habilita sólo con configuración completa y al menos un punto válido.
+- [ ] Rutas: marcos iguales (sin consulta); NAD27↔ITRF92 (TRANINV por punto); ITRF92↔ITRF2008 (TRANITRF por lote + ZIP); NAD27↔ITRF2008 (encadenado).
+- [ ] TRANITRF exige altura elipsoidal; con otro tipo de Z muestra el error.
+- [ ] Reintento único de TRANINV y tiempo máximo de 30 s por solicitud.
+- [ ] Resultados con estado y advertencia por punto; mensajes del proceso.
+- [ ] Copiar resultados para Excel (con encabezados) y generar reporte HTML en una pestaña nueva.
+
+## Conversor UTM (`utm-converter`)
+
+- [ ] Modos UTM → geográficas y geográficas → UTM.
+- [ ] Datum de origen WGS84, NAD27 (Clarke 1866), ITRF92, ITRF2008, ITRF2014 con ficha descriptiva.
+- [ ] Conversión individual con 6 decimales y salida DMS; zona y hemisferio.
+- [ ] Formatos geográficos DD, DMS y DMM.
+- [ ] Validaciones: zona 1–60, latitud −80°–84°, longitud dentro de la zona.
+- [ ] Hoja de coordenadas: pegar desde Excel, intercambiar columnas, limpiar, convertir hoja.
+- [ ] Copiar resultados (TSV) y descargar CSV con BOM.
+
+## Consulta CEM (`cem-elevation`)
+
+- [ ] Cartas 1:10,000: clave, modelo (MDS/MDT), resolución (5 m / 1.5 m) y lista de descargas; enlace al catálogo oficial si falla.
+- [ ] Consulta puntual WCS con resolución 15–120 m; valida cobertura de México; muestra elevación y enlace al raster.
+- [ ] Consulta masiva: pegar lat/lon desde Excel, consultar (CEM 15 m), copiar resultados y descargar CSV.
+
+## ArMAPS (`armaps`)
+
+- [ ] Mapa Leaflet centrado en México (centro distinto en móvil) con escala métrica.
+- [ ] Mapas base: calles, claro, oscuro, satélite, topográfico, relieve.
+- [ ] Capas WMS de INEGI, CONABIO, NASA GIBS (WMS con fecha de ayer) y terrestris; capa WMTS de GIBS.
+- [ ] Catálogo dinámico de Mapa Digital v6.1 desde GetCapabilities, con estado del servicio.
+- [ ] Estado por capa: cargando / visible / sin respuesta (reintento a los 15 s).
+- [ ] Búsqueda de capas por nombre, fuente, grupo, tipo de servicio y palabras clave (sin acentos).
+- [ ] Búsqueda de lugares con Nominatim (México) y vuelo al resultado.
+- [ ] Zoom, ubicación GPS con círculo de precisión y mensajes de error de permisos.
+- [ ] Coordenadas del cursor (lat/lon) en EPSG:4326.
+
+## Notas de campo (`field-notes`)
+
+- [ ] Datos en IndexedDB `SHParroFieldNotes` v1 (stores `projects` y `notes`) y proyecto activo en `localStorage["shparro.activeFieldProject"]`. **No cambiar estos nombres**: conservan los datos existentes.
+- [ ] Proyecto por defecto "Proyecto de campo"; crear, renombrar (2–80 caracteres) y eliminar proyecto con sus notas.
+- [ ] Sin IndexedDB: modo de sesión con aviso de error.
+- [ ] Nota: título obligatorio, categoría, descripción, al menos una imagen.
+- [ ] Al adjuntar imágenes se pide la ubicación una vez por sesión; si falla, permite continuar sin coordenadas o cancelar.
+- [ ] Imágenes: vista previa, coordenadas y precisión, reordenar (botones y arrastre) y eliminar.
+- [ ] Editar, cancelar edición y eliminar nota con confirmación.
+
+## Extractor de tablas (`table-extract`)
+
+- [ ] Añadir PDFs y carpetas; omite duplicados (nombre + tamaño + fecha) y marca los PDFs ilegibles.
+- [ ] Lista de documentos y miniaturas de páginas; seleccionar documento y página.
+- [ ] Visor con página anterior/siguiente y zoom 50 %–250 %.
+- [ ] Plantillas: carga inicial de `templates.json`, importar JSON (arreglo o `{plantillas: []}`), descargar JSON, asignar plantilla a la página activa.
+- [ ] Estado de página: sin plantilla / plantilla asignada.
