@@ -10,6 +10,7 @@ import { matchesQuery } from "../../assets/js/core/format.js";
 import { CATALOG, BASEMAPS, INEGI_WMS, INEGI_MDM61_WMS } from "./layers.js";
 import { hubAvailable, hubUrl } from "../../assets/js/core/hub.js";
 import { loadStations, RGNA_FRAME_LABEL } from "./rgna.js";
+import { createStationPanel } from "./station-panel.js";
 
 initTheme();
 
@@ -267,8 +268,34 @@ function highlightStation(code) {
   if (code) rgnaMarkers.get(code)?.getElement()?.classList.add("is-selected");
 }
 
+const stationPanel = createStationPanel($("#stationPanel"), {
+  onOpen: () => {
+    setBasemapMenu(false);
+    if (MOBILE.matches) setPanel(false);
+  },
+  onClose: () => highlightStation(null)
+});
+
+/** Pans the map so the station is not hidden under the station panel (right side, or bottom sheet on mobile). */
+function revealStation(station) {
+  const size = map.getSize();
+  const point = map.latLngToContainerPoint([station.lat, station.lon]);
+  const visible = MOBILE.matches
+    ? { minX: 24, maxX: size.x - 64, minY: 80, maxY: size.y * 0.28 - 24 }
+    : { minX: 24, maxX: size.x - 480, minY: 24, maxY: size.y - 24 };
+  const target = L.point(
+    Math.min(Math.max(point.x, visible.minX), Math.max(visible.minX, visible.maxX)),
+    Math.min(Math.max(point.y, visible.minY), Math.max(visible.minY, visible.maxY))
+  );
+  if (!point.equals(target)) map.panBy(point.subtract(target), { duration: 0.5 });
+}
+
 function selectStation(code) {
+  const station = rgnaData?.stations.find(item => item.code === code);
+  if (!station) return;
   highlightStation(code);
+  stationPanel.open(station, rgnaData);
+  revealStation(station);
 }
 
 /** Turns on the station's layer, centers the map on it and selects it. */
@@ -276,9 +303,10 @@ async function showStation(code) {
   const data = await loadStations();
   const station = data.stations.find(item => item.code === code);
   if (!station) return;
-  selectStation(code); // a marker added later picks up the selection in its "add" handler
+  highlightStation(code); // a marker added later picks up the selection in its "add" handler
   enableLayer(layerForStation(station));
   if (MOBILE.matches) setPanel(false);
+  map.once("moveend", () => selectStation(code));
   map.flyTo([station.lat, station.lon], Math.max(map.getZoom(), 10), { duration: 1.2 });
 }
 
@@ -371,6 +399,7 @@ function setPanel(open) {
   $("#togglePanel").setAttribute("aria-expanded", String(open));
   if (open) {
     setBasemapMenu(false);
+    if (MOBILE.matches) stationPanel.close();
     if (!MOBILE.matches) $("#layerSearch").focus({ preventScroll: true });
   }
 }
@@ -517,7 +546,8 @@ document.addEventListener("keydown", event => {
   if (event.key !== "Escape") return;
   setBasemapMenu(false);
   closePlaceResults();
-  if (MOBILE.matches) setPanel(false);
+  if (stationPanel.isOpen()) stationPanel.close();
+  else if (MOBILE.matches) setPanel(false);
 });
 
 /* ---------- Start ---------- */

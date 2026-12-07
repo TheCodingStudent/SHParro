@@ -207,6 +207,74 @@ body { overflow: hidden; }
 .am-legend__items .am-station-shape { width: 14px; height: 14px; }
 .am-legend__source { color: var(--text-3); font-size: var(--fs-2xs); }
 
+/* ---------- RGNA station panel ---------- */
+
+.am-station {
+  position: absolute;
+  top: 12px;
+  right: 66px;
+  bottom: 64px;
+  z-index: var(--z-map-ui);
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-2);
+  width: 380px;
+  padding: var(--sp-4) var(--sp-4) 0;
+  overflow: hidden;
+  border-radius: var(--r-xl);
+  animation: am-slide-left var(--dur-slow) var(--ease);
+}
+.am-station__head { display: flex; align-items: flex-start; gap: var(--sp-2); }
+.am-station__title { display: grid; flex: 1; gap: 2px; min-width: 0; }
+.am-station__title h2 { font-family: var(--font-mono); font-size: var(--fs-xl); letter-spacing: .04em; }
+.am-station__title h2:focus { outline: none; } /* focused only to move the reading position, not interactive */
+.am-station__title p { color: var(--text-2); font-size: var(--fs-sm); }
+.am-station__badges { display: flex; flex-wrap: wrap; gap: 6px; }
+.am-station__body {
+  display: grid;
+  flex: 1;
+  align-content: start;
+  gap: var(--sp-3);
+  margin: 0 calc(-1 * var(--sp-4));
+  grid-template-columns: minmax(0, 1fr);
+  padding: var(--sp-1) var(--sp-4) var(--sp-4);
+  overflow-x: hidden;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+.am-station__section {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--sp-2);
+  padding: var(--sp-3);
+  border: 1px solid var(--border);
+  border-radius: var(--r-lg);
+  background: var(--surface);
+}
+.am-station__section h3 { font-size: var(--fs-sm); }
+.am-station__section > .sp-btn { justify-self: start; }
+.am-station__section-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--sp-2); }
+.am-station__section a:not(.sp-btn) { color: var(--accent-text); }
+.am-muted { color: var(--text-3); font-size: var(--fs-2xs); }
+
+.am-epoch { border-color: var(--accent); box-shadow: inset 3px 0 0 var(--accent); }
+.am-epoch__head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--sp-2); }
+.am-epoch__badge { font-size: var(--fs-xs); }
+.am-epoch__frame { color: var(--text-2); font-size: var(--fs-xs); }
+
+.am-station__photos { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--sp-2); }
+.am-station__photos a { display: block; overflow: hidden; border-radius: var(--r-md); background: var(--surface-3); aspect-ratio: 4 / 3; }
+.am-station__photos img { width: 100%; height: 100%; object-fit: cover; }
+.am-station__history > summary { display: flex; align-items: center; gap: 6px; padding: 4px 0; color: var(--text-2); font-size: var(--fs-sm); font-weight: 600; }
+.am-station__table { --table-max-h: 240px; margin-top: var(--sp-1); }
+.am-station__table .sp-table { font-size: var(--fs-xs); }
+.am-station__table td, .am-station__table th { white-space: nowrap; }
+.am-station__approx { display: grid; gap: var(--sp-2); margin-top: var(--sp-1); }
+.am-station__sources p { color: var(--text-2); font-size: var(--fs-xs); }
+.am-station__sources ul { display: grid; gap: 4px; padding-left: var(--sp-4); font-size: var(--fs-xs); }
+
+@keyframes am-slide-left { from { opacity: 0; transform: translateX(12px); } }
+
 /* ---------- Controls ---------- */
 
 .am-controls {
@@ -345,6 +413,32 @@ button.am-control:not(.am-glass) { border: 0; background: transparent; }
     transform: translateX(-50%);
   }
   .am-shell:has(.am-panel:not([hidden])) .am-coords { display: none; }
-  .am-shell:has(.am-panel:not([hidden])) .am-legend { display: none; }
+  .am-shell:has(.am-panel:not([hidden])) .am-legend,
+  .am-shell:has(.am-station:not([hidden])) .am-legend,
+  .am-shell:has(.am-station:not([hidden])) .am-coords { display: none; }
+  .am-station {
+    top: auto;
+    right: 0;
+    bottom: 0;
+    left: 0;
+    z-index: calc(var(--z-map-ui) + 1); /* above the map controls it would otherwise run under */
+    width: auto;
+    max-height: 72dvh;
+    padding-top: var(--sp-5);
+    border-radius: var(--r-xl) var(--r-xl) 0 0;
+    animation: am-sheet-in var(--dur-slow) var(--ease);
+  }
+  .am-station .am-panel__grip {
+    position: absolute;
+    top: 7px;
+    left: 50%;
+    display: block;
+    width: 36px;
+    height: 4px;
+    border-radius: var(--r-full);
+    background: var(--border-strong);
+    transform: translateX(-50%);
+  }
+  .am-station__body { padding-bottom: calc(var(--sp-4) + env(safe-area-inset-bottom)); }
   .am-legend { right: 8px; bottom: 64px; left: 8px; max-width: none; }
 }

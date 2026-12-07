@@ -1,6 +1,6 @@
 # Plan: estaciones de la RGNA de INEGI en ArMAPS
 
-Fecha: 2026-12-07 · Estado: **en curso**. Fase 1 completada.
+Fecha: 2026-12-07 · Estado: **en curso**. Fases 1 y 2 completadas.
 
 Capa con las estaciones de la Red Geodésica Nacional Activa (RGNA) de INEGI en ArMAPS. Al tocar una estación se abre una ficha con toda la información que INEGI publica de ella, con el marco y la época de las coordenadas siempre a la vista.
 
@@ -59,10 +59,8 @@ Lo que la interfaz debe dejar claro:
 ### Fase 1: completada (2026-12-07)
 Capa "Geodesia → RGNA · INEGI" con vigentes, cooperativas e históricas (`rgna.js`, `rgna-snapshot.json`), marcadores con forma distinta por estado, etiquetas desde el zoom 7, búsqueda de estaciones en el buscador de capas y leyenda con la época y el origen de los datos (INEGI en vivo o copia local). Probada en 1280 y 390 px, claro y oscuro, y con INEGI bloqueado.
 
-### Fase 2: ficha de la estación
-- Panel lateral en escritorio y hoja inferior en móvil, con los componentes de SHParro (`docs/design-guide.md`).
-- Secciones 1–5, 7 y 8 de la ficha. Lectura del log IGS en el navegador (formato de texto fijo).
-- Copiar coordenadas con marco y época.
+### Fase 2: completada (2026-12-07)
+Ficha (`station-panel.js`) a la derecha en escritorio y como hoja inferior en móvil: coordenadas oficiales en GMS (como las publica INEGI) y decimales, UTM calculada, bloque destacado con **ITRF2008 · época 2010.0** y la aclaración de que no es la posición de hoy, copia con marco y época, avisos, equipo, fotos, log IGS leído en el navegador (DOMES, monumento, equipo vigente, historial y XYZ aproximada rotulada como no oficial) y fuentes. El mapa se desplaza para que la estación no quede bajo la ficha. La sección RINEX muestra por ahora el enlace al portal.
 
 ### Fase 3: disponibilidad RINEX vía JARVIS
 - `JARVIS/api/app.py`: `GET /api/inegi/rgna/fechas?est=<código>` (valida el código con una expresión regular; hace `init` y `FechasEst` con la misma sesión; caché de 1 h; devuelve primer y último día y el total).
