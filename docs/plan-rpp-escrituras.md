@@ -9,7 +9,7 @@ Herramienta de SHParro para consultar un predio en el Registro Público de la Pr
 | Tema | Decisión |
 |---|---|
 | Dónde vive | Herramienta de SHParro `tools/rpp/` (id `rpp`), categoría "Campo y documentos". Backend en JARVIS (`/api/rpp/...`). |
-| Alcance | Un predio a la vez: login → buscar por folio real → datos del inmueble → ver/descargar agregado e inscripción. **No** se construye el barrido masivo de `main.py` (recorre 100 M de folios; satura el servidor del gobierno). |
+| Alcance | Un predio a la vez: login → buscar por folio real → datos del inmueble → ver/descargar agregado e inscripción. Todo **imita `RPP Downloader.py`** (la versión con interfaz). **`main.py` queda fuera**: era una prueba de barrido (recorre 100 M de folios; satura el servidor del gobierno) y no se usa ninguna de sus variantes. |
 | Credenciales | **Se escriben en la herramienta** (usuario y contraseña). No se guardan: JARVIS solo conserva la cookie de sesión del RPP en memoria. No van a git ni a `.env`. |
 | PDF | **Visor en la página con pdf.js** (el que ya trae el Extractor de tablas) más botón de descarga. |
 | Búsqueda | **Solo folio real** (numérico), como el prototipo. |
@@ -21,10 +21,10 @@ Base: `https://srppn.chihuahua.gob.mx/rpp/WebAPI/Servicios`
 
 | Paso | Llamada | Notas |
 |---|---|---|
-| Login | `POST /AdmonUsuarios/Autentifica` | Cuerpo JSON: `userName`, `password` (los escribe el usuario) + `passwordCifrada`, `keyCifrada`, `iv`, `origen` fijos (los del prototipo web). Deja cookie de sesión. |
+| Login | `POST /AdmonUsuarios/Autentifica` | Cuerpo JSON: `userName`, `password` (los escribe el usuario) + `passwordCifrada`, `keyCifrada`, `iv`, `origen` fijos, **los de `RPP Downloader.py`** (`passwordCifrada "/kmAIQrxUiWFtYFP3MV7sw=="`, `iv "Pkb2wx0Ci7MC8fWoWiSKEQ=="`; coinciden con `web/app.js`). No se usan los de `main.py`, que son otros. Deja cookie de sesión. |
 | Buscar inmueble | `GET /ConsultaAvanzada/consultaInmuebles?FOLIOREAL=<folio>&BUSCAR=F&VIGENTE=S&limit=5&...` | Muchos parámetros vacíos (ver prototipo). Devuelve `{ Datos: [ {...} ], success, IsError }`. Sin resultados → `Datos` vacío. |
 | PDF agregado | `GET /CopiasCertificadas/ObtenerAgregadoPorPartida?partida=<PARTIDA>` | PDF. `PARTIDA` sale de `Datos[0].PARTIDA`. Solo si `Datos[0].TIENE_AGREGADO == "S"`. |
-| Buscar inscripción | `POST /Reportes/obtenerInscripcionesPart` `{PARTIDA}` | Devuelve `Datos[0].DOC_TRAMITE_ID`. |
+| Buscar inscripción | `POST /Reportes/obtenerInscripcionesPart` `{PARTIDA}` | Cuerpo solo `{PARTIDA}`, como `RPP Downloader.py` (no los campos extra de `main.py`). Devuelve `Datos[0].DOC_TRAMITE_ID`. |
 | PDF inscripción | `GET /Reportes/ObtenerDocumentoPorId?DOC_TRAMITE_ID=<id>` | PDF. |
 
 Campos útiles de `Datos[0]`: `FOLIO_REAL`, `DOMICILIO`, `COLONIA`, `MUNLOC`, `LOCALIDAD`, `DISTRITO`, `MANZANA`, `LOTE`, `SUP_REST` + `UNIDAD_MEDIDA` (superficie), `INSCRIPCION`, `FOLIO`, `LIBRO`, `SECCION`, `PARTIDA`, `VIGENTE`, `VENDIDO`, `TIENE_AGREGADO`, `LATITUD`/`LONGITUD` (casi siempre nulas; `GEO="N"`). `UNIDAD_MEDIDA` llega con mojibake (`" M²"` roto): el servicio manda Latin-1 declarado como UTF-8; se normaliza en el backend.
