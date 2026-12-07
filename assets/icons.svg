@@ -1,5 +1,7 @@
 <svg xmlns="http://www.w3.org/2000/svg">
-  <!-- SHParro icon sprite. Use: <svg class="sp-icon" aria-hidden="true"><use href="assets/icons.svg#i-name"/></svg>.
+  <!-- SHParro icon sprite. Use: <svg class="sp-icon" aria-hidden="true"><use href="assets/icons.svg#i-name"/>, closed as usual.
+       No literal closing svg tag in this comment: VS Code Live Server injects its reload script before the
+       first one it finds, which would land inside the comment and break the whole sprite.
        24×24 grid, stroked with currentColor (stroke properties come from .sp-icon). -->
 
   <!-- Tools -->
