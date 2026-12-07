@@ -1,126 +1,116 @@
+﻿/*
+ * Extractor de tablas (phase 1 of docs/table-extract.md): load PDFs locally with pdf.js,
+ * preview pages and assign JSON templates to pages.
+ */
 import * as pdfjsLib from "./vendor/pdf.min.mjs";
+import { $, html, render, on, createId, plural } from "../../assets/js/core/dom.js";
+import { icon } from "../../assets/js/core/icons.js";
+import { initTheme } from "../../assets/js/core/theme.js";
+import { setStatus, toast } from "../../assets/js/core/ui.js";
+import { downloadJson } from "../../assets/js/core/io.js";
 
 pdfjsLib.GlobalWorkerOptions.workerSrc = new URL("./vendor/pdf.worker.min.mjs", import.meta.url).toString();
+initTheme();
 
-const state = {
-  documents: [],
-  templates: [],
-  selectedDocumentId: null,
-  selectedPageNumber: null,
-  zoom: 1,
-  renderTask: null,
-  loading: false
+const ZOOM = { min: 0.5, max: 2.5, step: 0.1 };
+const PAGE_STATES = {
+  "sin-plantilla": { label: "Sin plantilla", tone: "" },
+  "plantilla-asignada": { label: "Plantilla asignada", tone: "success" },
+  "lista-para-procesar": { label: "Lista para procesar", tone: "accent" },
+  procesada: { label: "Procesada", tone: "success" },
+  "requiere-revision": { label: "Requiere revisión", tone: "warning" },
+  error: { label: "Error", tone: "danger" }
 };
 
-const $ = selector => document.querySelector(selector);
+const state = { documents: [], templates: [], selectedDocumentId: null, selectedPageNumber: null, zoom: 1, renderTask: null };
 
-function createId(prefix) {
-  if (crypto.randomUUID) return `${prefix}-${crypto.randomUUID()}`;
-  return `${prefix}-${Date.now()}-${Math.random().toString(16).slice(2)}`;
-}
+const selectedDocument = () => state.documents.find(item => item.id === state.selectedDocumentId) || null;
+const selectedPage = () => selectedDocument()?.pages.find(page => page.number === state.selectedPageNumber) || null;
+const pageState = page => PAGE_STATES[page.status] || PAGE_STATES["sin-plantilla"];
+const templateName = id => {
+  const template = state.templates.find(item => item.id === id);
+  return template ? (template.nombre || template.name || template.id) : "Plantilla desconocida";
+};
 
-function escapeHtml(value) {
-  const element = document.createElement("span");
-  element.textContent = value ?? "";
-  return element.innerHTML;
-}
-
-function selectedDocument() {
-  return state.documents.find(documentItem => documentItem.id === state.selectedDocumentId) || null;
-}
-
-function selectedPage() {
-  const documentItem = selectedDocument();
-  return documentItem?.pages.find(page => page.number === state.selectedPageNumber) || null;
-}
-
-function showToast(message, type = "info") {
-  const toast = document.createElement("div");
-  toast.className = `toast ${type}`;
-  toast.textContent = message;
-  $("#toastRegion").append(toast);
-  window.setTimeout(() => toast.remove(), 3600);
-}
-
-function setPageStatus(message) {
-  $("#pageStatus").textContent = message;
-}
-
-function pageStateLabel(page) {
-  const labels = {
-    "sin-plantilla": "Sin plantilla",
-    "plantilla-asignada": "Plantilla asignada",
-    "lista-para-procesar": "Lista para procesar",
-    procesada: "Procesada",
-    "requiere-revision": "Requiere revisión",
-    error: "Error"
-  };
-  return labels[page.status] || labels["sin-plantilla"];
-}
+/* ---------- Rendering ---------- */
 
 function renderDocuments() {
   $("#documentCount").textContent = state.documents.length;
-  const list = $("#documentsList");
   if (!state.documents.length) {
-    list.innerHTML = '<div class="empty-state">Añade uno o varios PDFs para comenzar.</div>';
+    render($("#documentsList"), html`<div class="sp-empty">${icon("file")}<span>Añade uno o varios PDFs para comenzar.</span></div>`);
     return;
   }
-  list.innerHTML = state.documents.map(documentItem => `
-    <button class="document-item ${documentItem.id === state.selectedDocumentId ? "active" : ""}" type="button" data-document-id="${escapeHtml(documentItem.id)}">
-      <div class="document-name" title="${escapeHtml(documentItem.name)}">${escapeHtml(documentItem.name)}</div>
-      <div class="document-meta">${documentItem.pageCount} página${documentItem.pageCount === 1 ? "" : "s"}</div>
-      <span class="status-chip ${documentItem.error ? "error" : "ready"}">${documentItem.error ? "Error de lectura" : "Cargado"}</span>
-    </button>`).join("");
-  list.querySelectorAll("[data-document-id]").forEach(button => button.addEventListener("click", () => selectDocument(button.dataset.documentId)));
+  render($("#documentsList"), state.documents.map(item => html`
+    <button class="te-item" type="button" data-document-id="${item.id}" aria-current="${item.id === state.selectedDocumentId}" ${item.error ? "disabled" : ""}>
+      <span class="te-item__name" title="${item.name}">${item.name}</span>
+      <span class="te-item__meta">
+        ${item.error
+          ? html`<span class="sp-badge sp-badge--danger">Error de lectura</span>`
+          : html`<span>${plural(item.pageCount, "página", "páginas")}</span>`}
+      </span>
+    </button>`));
 }
 
 function renderPages() {
   const documentItem = selectedDocument();
-  const list = $("#pagesList");
   if (!documentItem) {
-    list.innerHTML = '<div class="empty-state">Las páginas se listarán aquí.</div>';
+    render($("#pagesList"), html`<div class="sp-empty" style="grid-column: 1 / -1">${icon("file-text")}<span>Las páginas del documento aparecerán aquí.</span></div>`);
     return;
   }
-  list.innerHTML = documentItem.pages.map(page => `
-    <button class="page-item ${page.number === state.selectedPageNumber ? "active" : ""}" type="button" data-page-number="${page.number}">
-      <canvas class="page-thumb" width="34" height="45" aria-hidden="true"></canvas>
-      <span><div class="page-name">Página ${page.number}</div><div class="page-meta">${pageStateLabel(page)}</div></span>
-    </button>`).join("");
-  list.querySelectorAll("[data-page-number]").forEach(button => button.addEventListener("click", () => selectPage(Number(button.dataset.pageNumber))));
-  documentItem.pages.forEach(page => renderThumbnail(page));
+  render($("#pagesList"), documentItem.pages.map(page => html`
+    <button class="te-thumb" type="button" data-page-number="${page.number}" aria-current="${page.number === state.selectedPageNumber}"
+      aria-label="Página ${page.number}: ${pageState(page).label}" title="${pageState(page).label}">
+      <canvas aria-hidden="true"></canvas>
+      <span class="sp-cluster" style="--sp-gap: 4px"><span class="te-thumb__dot" data-assigned="${Boolean(page.templateId)}"></span>${page.number}</span>
+    </button>`));
+  documentItem.pages.forEach(renderThumbnail);
 }
 
 async function renderThumbnail(page) {
-  const button = $((`[data-page-number="${page.number}"]`));
-  const canvas = button?.querySelector("canvas");
-  if (!canvas) return;
+  const canvas = $(`[data-page-number="${page.number}"] canvas`);
+  const documentItem = selectedDocument();
+  if (!canvas || !documentItem) return;
   try {
-    const pdfPage = await selectedDocument().pdf.getPage(page.number);
-    const viewport = pdfPage.getViewport({ scale: .16 });
+    const pdfPage = await documentItem.pdf.getPage(page.number);
+    const viewport = pdfPage.getViewport({ scale: 0.2 });
     canvas.width = viewport.width;
     canvas.height = viewport.height;
     await pdfPage.render({ canvasContext: canvas.getContext("2d"), viewport }).promise;
   } catch {
-    // La vista principal informará los errores de renderizado.
+    // The main viewer reports rendering errors.
   }
 }
 
 function renderTemplates() {
   $("#templateCount").textContent = state.templates.length;
-  const list = $("#templatesList");
   if (!state.templates.length) {
-    list.innerHTML = '<div class="empty-state">Importa un archivo JSON para agregar plantillas.</div>';
+    render($("#templatesList"), html`<div class="sp-empty">${icon("json")}<span>Importa un archivo JSON para agregar plantillas.</span></div>`);
     return;
   }
-  list.innerHTML = state.templates.map(template => `
-    <div class="template-item">
-      <div>
-        <div class="template-name" title="${escapeHtml(template.nombre || template.name || template.id)}">${escapeHtml(template.nombre || template.name || template.id)}</div>
-        <div class="template-meta">${escapeHtml(template.descripcion || "Sin descripción")}</div>
-      </div>
-      <button class="secondary-button" type="button" data-assign-template="${escapeHtml(template.id)}">Asignar</button>
-    </div>`).join("");
-  list.querySelectorAll("[data-assign-template]").forEach(button => button.addEventListener("click", () => assignTemplate(button.dataset.assignTemplate)));
+  const page = selectedPage();
+  render($("#templatesList"), state.templates.map(template => {
+    const assigned = page?.templateId === template.id;
+    return html`<div class="te-item te-template">
+      <span class="sp-stack" style="--sp-gap: 2px">
+        <span class="te-item__name" title="${templateName(template.id)}">${templateName(template.id)}</span>
+        <span class="te-item__meta">${template.descripcion || template.description || "Sin descripción"}</span>
+      </span>
+      <button class="sp-btn sp-btn--sm${assigned ? "" : " sp-btn--primary"}" type="button" data-assign-template="${template.id}" ${!page || assigned ? "disabled" : ""}>
+        ${assigned ? html`${icon("check")}Asignada` : "Asignar"}
+      </button>
+    </div>`;
+  }));
+}
+
+function updateViewerControls() {
+  const documentItem = selectedDocument();
+  const page = selectedPage();
+  $("#previousPage").disabled = !page || page.number <= 1;
+  $("#nextPage").disabled = !page || page.number >= documentItem.pageCount;
+  $("#zoomOut").disabled = !page || state.zoom <= ZOOM.min + 1e-9;
+  $("#zoomIn").disabled = !page || state.zoom >= ZOOM.max - 1e-9;
+  $("#pageIndicator").textContent = page ? `${page.number} / ${documentItem.pageCount}` : "— / —";
+  $("#zoomIndicator").textContent = `${Math.round(state.zoom * 100)}%`;
 }
 
 async function renderCurrentPage() {
@@ -129,49 +119,45 @@ async function renderCurrentPage() {
   const canvas = $("#pageCanvas");
   if (state.renderTask) {
     state.renderTask.cancel();
-    try { await state.renderTask.promise; } catch { /* render cancelado intencionalmente */ }
+    try { await state.renderTask.promise; } catch { /* cancelled on purpose */ }
     state.renderTask = null;
   }
+  updateViewerControls();
+  renderTemplates();
+  $("#viewerDrop").hidden = Boolean(page);
   if (!documentItem || !page) {
     canvas.hidden = true;
-    $("#viewerTitle").textContent = "Selecciona un documento";
-    $("#pageIndicator").textContent = "— / —";
-    $("#zoomIndicator").textContent = "100%";
-    setPageStatus("Sin documento seleccionado.");
+    $("#viewerTitle").textContent = "Sin documento";
+    setStatus($("#pageStatus"), "");
     return;
   }
+  $("#viewerTitle").textContent = documentItem.name;
+  $("#viewerTitle").title = documentItem.name;
   try {
     const pdfPage = await documentItem.pdf.getPage(page.number);
     const viewport = pdfPage.getViewport({ scale: state.zoom });
     canvas.width = viewport.width;
     canvas.height = viewport.height;
-    canvas.hidden = false;
     const renderTask = pdfPage.render({ canvasContext: canvas.getContext("2d"), viewport });
     state.renderTask = renderTask;
     await renderTask.promise;
     if (state.renderTask === renderTask) state.renderTask = null;
-    $("#viewerTitle").textContent = documentItem.name;
-    $("#pageIndicator").textContent = `${page.number} / ${documentItem.pageCount}`;
-    $("#zoomIndicator").textContent = `${Math.round(state.zoom * 100)}%`;
-    setPageStatus(`Página ${page.number}: ${pageStateLabel(page)}${page.templateId ? ` · ${templateName(page.templateId)}` : ""}`);
+    canvas.hidden = false;
+    const status = pageState(page);
+    setStatus($("#pageStatus"), `Página ${page.number}: ${status.label}${page.templateId ? ` · ${templateName(page.templateId)}` : ""}`, page.templateId ? "success" : "info");
   } catch (error) {
     if (error?.name === "RenderingCancelledException") return;
     canvas.hidden = true;
-    setPageStatus("No se pudo renderizar esta página.");
-    showToast("No se pudo renderizar la página seleccionada.", "error");
+    setStatus($("#pageStatus"), "No se pudo renderizar esta página.", "danger");
     console.warn(error);
   }
 }
 
-function templateName(id) {
-  const template = state.templates.find(item => item.id === id);
-  return template ? (template.nombre || template.name || template.id) : "Plantilla desconocida";
-}
+/* ---------- Actions ---------- */
 
 function selectDocument(id) {
   state.selectedDocumentId = id;
-  const documentItem = selectedDocument();
-  state.selectedPageNumber = documentItem?.pages[0]?.number || null;
+  state.selectedPageNumber = selectedDocument()?.pages[0]?.number || null;
   state.zoom = 1;
   renderDocuments();
   renderPages();
@@ -180,90 +166,132 @@ function selectDocument(id) {
 
 function selectPage(number) {
   state.selectedPageNumber = number;
-  state.zoom = 1;
   renderPages();
   renderCurrentPage();
+  $(`[data-page-number="${number}"]`)?.scrollIntoView({ block: "nearest", inline: "nearest" });
 }
 
 function assignTemplate(templateId) {
   const page = selectedPage();
-  if (!page) return showToast("Selecciona una página antes de asignar una plantilla.", "error");
+  if (!page) {
+    toast("Selecciona una página antes de asignar una plantilla.", { tone: "danger" });
+    return;
+  }
   page.templateId = templateId;
   page.status = "plantilla-asignada";
   renderPages();
   renderCurrentPage();
-  showToast(`Plantilla asignada a la página ${page.number}.`);
+  toast(`Plantilla asignada a la página ${page.number}.`, { tone: "success" });
 }
 
+const isPdf = file => file.type === "application/pdf" || file.name.toLowerCase().endsWith(".pdf");
+
 async function addFiles(fileList) {
-  const files = [...fileList].filter(file => file.type === "application/pdf" || file.name.toLowerCase().endsWith(".pdf"));
-  if (!files.length) return;
+  const files = [...fileList].filter(isPdf);
+  if (!files.length) {
+    if (fileList.length) toast("Sólo se aceptan archivos PDF.", { tone: "danger" });
+    return;
+  }
+  let added = 0;
+  let skipped = 0;
   for (const file of files) {
-    const duplicate = state.documents.some(documentItem => documentItem.name === file.name && documentItem.file.size === file.size && documentItem.file.lastModified === file.lastModified);
-    if (duplicate) continue;
+    const duplicate = state.documents.some(item => item.name === file.name && item.file.size === file.size && item.file.lastModified === file.lastModified);
+    if (duplicate) { skipped += 1; continue; }
     const documentItem = { id: createId("pdf"), file, name: file.name, pdf: null, pageCount: 0, pages: [], error: null };
     try {
-      const data = await file.arrayBuffer();
-      documentItem.pdf = await pdfjsLib.getDocument({ data }).promise;
+      documentItem.pdf = await pdfjsLib.getDocument({ data: await file.arrayBuffer() }).promise;
       documentItem.pageCount = documentItem.pdf.numPages;
       documentItem.pages = Array.from({ length: documentItem.pageCount }, (_, index) => ({ number: index + 1, status: "sin-plantilla", templateId: null }));
-      state.documents.push(documentItem);
     } catch (error) {
       documentItem.error = error?.message || "PDF no válido";
-      state.documents.push(documentItem);
     }
+    state.documents.push(documentItem);
+    added += 1;
   }
   renderDocuments();
-  const validDocument = state.documents.find(documentItem => !documentItem.error && documentItem.id === state.selectedDocumentId) || state.documents.find(documentItem => !documentItem.error);
-  if (validDocument && !state.selectedDocumentId) selectDocument(validDocument.id);
-  else if (validDocument) { renderPages(); renderCurrentPage(); }
-  showToast(`${files.length} archivo${files.length === 1 ? "" : "s"} revisado${files.length === 1 ? "" : "s"}.`);
+  if (!selectedDocument()) {
+    const firstValid = state.documents.find(item => !item.error);
+    if (firstValid) selectDocument(firstValid.id);
+  }
+  const errors = state.documents.filter(item => item.error).length;
+  toast(`${plural(added, "documento añadido", "documentos añadidos")}${skipped ? ` · ${skipped} duplicado${skipped === 1 ? "" : "s"} omitido${skipped === 1 ? "" : "s"}` : ""}${errors ? ` · ${errors} con error` : ""}.`, { tone: errors ? "danger" : "success" });
+}
+
+function setTemplates(parsed) {
+  const templates = Array.isArray(parsed) ? parsed : parsed?.plantillas;
+  if (!Array.isArray(templates)) throw new Error("El JSON no contiene un arreglo de plantillas.");
+  state.templates = templates.filter(template => template && template.id);
+  renderTemplates();
 }
 
 async function importTemplates(file) {
   try {
-    const parsed = JSON.parse(await file.text());
-    const templates = Array.isArray(parsed) ? parsed : parsed.plantillas;
-    if (!Array.isArray(templates)) throw new Error("El JSON no contiene un arreglo de plantillas.");
-    state.templates = templates.filter(template => template && template.id);
-    renderTemplates();
+    setTemplates(JSON.parse(await file.text()));
     renderCurrentPage();
-    showToast(`${state.templates.length} plantilla${state.templates.length === 1 ? "" : "s"} cargada${state.templates.length === 1 ? "" : "s"}.`);
+    toast(`${plural(state.templates.length, "plantilla cargada", "plantillas cargadas")}.`, { tone: "success" });
   } catch (error) {
-    showToast(`No se pudo importar el JSON: ${error.message}`, "error");
+    toast(`No se pudo importar el JSON: ${error.message}`, { tone: "danger" });
   }
-}
-
-function exportTemplates() {
-  const payload = JSON.stringify({ version: "1.0", plantillas: state.templates }, null, 2);
-  const url = URL.createObjectURL(new Blob([payload], { type: "application/json" }));
-  const link = document.createElement("a");
-  link.href = url;
-  link.download = "plantillas-table-extract.json";
-  link.click();
-  URL.revokeObjectURL(url);
-  showToast("Archivo JSON de plantillas descargado.");
 }
 
 async function loadStarterTemplates() {
   try {
-    const response = await fetch("./templates.json", { cache: "no-store" });
+    const response = await fetch("./templates.json", { cache: "no-cache" });
     if (!response.ok) throw new Error(`HTTP ${response.status}`);
-    const parsed = await response.json();
-    state.templates = Array.isArray(parsed) ? parsed : (parsed.plantillas || []);
+    setTemplates(await response.json());
   } catch {
     state.templates = [];
+    renderTemplates();
   }
-  renderTemplates();
 }
 
-$("#pdfFiles").addEventListener("change", event => { addFiles(event.target.files); event.target.value = ""; });
-$("#pdfFolder").addEventListener("change", event => { addFiles(event.target.files); event.target.value = ""; });
-$("#templateFile").addEventListener("change", event => { const [file] = event.target.files; if (file) importTemplates(file); event.target.value = ""; });
-$("#exportTemplates").addEventListener("click", exportTemplates);
-$("#previousPage").addEventListener("click", () => { if (state.selectedPageNumber > 1) selectPage(state.selectedPageNumber - 1); });
-$("#nextPage").addEventListener("click", () => { const documentItem = selectedDocument(); if (documentItem && state.selectedPageNumber < documentItem.pageCount) selectPage(state.selectedPageNumber + 1); });
-$("#zoomOut").addEventListener("click", () => { state.zoom = Math.max(.5, state.zoom - .1); renderCurrentPage(); });
-$("#zoomIn").addEventListener("click", () => { state.zoom = Math.min(2.5, state.zoom + .1); renderCurrentPage(); });
+function setZoom(value) {
+  state.zoom = Math.min(ZOOM.max, Math.max(ZOOM.min, Math.round(value * 10) / 10));
+  renderCurrentPage();
+}
 
+/* ---------- Events ---------- */
+
+["#pdfFiles", "#pdfFolder", "#pdfDrop"].forEach(selector => $(selector).addEventListener("change", event => {
+  const files = [...event.target.files];
+  event.target.value = "";
+  addFiles(files);
+}));
+$("#templateFile").addEventListener("change", event => {
+  const [file] = event.target.files;
+  event.target.value = "";
+  if (file) importTemplates(file);
+});
+$("#exportTemplates").addEventListener("click", () => {
+  downloadJson({ version: "1.0", plantillas: state.templates }, "plantillas-table-extract.json");
+  toast("Archivo JSON de plantillas descargado.");
+});
+
+on($("#documentsList"), "click", "[data-document-id]", (event, button) => selectDocument(button.dataset.documentId));
+on($("#pagesList"), "click", "[data-page-number]", (event, button) => selectPage(Number(button.dataset.pageNumber)));
+on($("#templatesList"), "click", "[data-assign-template]", (event, button) => assignTemplate(button.dataset.assignTemplate));
+
+$("#previousPage").addEventListener("click", () => selectPage(state.selectedPageNumber - 1));
+$("#nextPage").addEventListener("click", () => selectPage(state.selectedPageNumber + 1));
+$("#zoomOut").addEventListener("click", () => setZoom(state.zoom - ZOOM.step));
+$("#zoomIn").addEventListener("click", () => setZoom(state.zoom + ZOOM.step));
+
+// Drop PDFs anywhere on the viewer, also once a document is open.
+const canvasWrap = $("#canvasWrap");
+canvasWrap.addEventListener("dragover", event => {
+  if (!event.dataTransfer?.types.includes("Files")) return;
+  event.preventDefault();
+  $("#viewerDrop").classList.add("is-dragover");
+});
+canvasWrap.addEventListener("dragleave", () => $("#viewerDrop").classList.remove("is-dragover"));
+canvasWrap.addEventListener("drop", event => {
+  $("#viewerDrop").classList.remove("is-dragover");
+  if (event.target.closest?.("#viewerDrop")) return; // the file input handles it
+  event.preventDefault();
+  addFiles(event.dataTransfer.files);
+});
+
+renderDocuments();
+renderPages();
+renderCurrentPage();
 loadStarterTemplates();

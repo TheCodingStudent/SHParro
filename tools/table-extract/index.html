@@ -2,82 +2,104 @@
 <html lang="es-MX">
 <head>
   <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="theme-color" content="#ebe5dc">
-  <title>Extractor de tablas - SHParro</title>
-  <link rel="stylesheet" href="../../css/shparro.css?v=20261125-menu-align">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Extractor de tablas — SHParro</title>
+  <link rel="icon" href="../../assets/favicon.svg" type="image/svg+xml">
+  <script src="../../assets/js/boot.js"></script>
+  <link rel="stylesheet" href="../../assets/css/tokens.css">
+  <link rel="stylesheet" href="../../assets/css/base.css">
+  <link rel="stylesheet" href="../../assets/css/components.css">
+  <link rel="stylesheet" href="./table-extract.css">
+  <script type="module" src="./main.js"></script>
 </head>
-<body class="tool-table-extract">
-  <main class="extractor-app">
-    <header class="extractor-header">
-      <div>
-        <span class="eyebrow">SHParro / Automatización documental</span>
+<body>
+  <main class="sp-page sp-page--wide te-page">
+    <header class="sp-page-header">
+      <div class="sp-page-header__text">
+        <span class="sp-eyebrow">Documentos / Automatización</span>
         <h1>Extractor de tablas</h1>
-        <p>Carga reportes PDF, revisa sus páginas y prepara plantillas reutilizables.</p>
+        <p class="sp-lead">Carga reportes PDF, revisa sus páginas y asigna plantillas reutilizables. Los archivos nunca salen de este equipo.</p>
       </div>
-      <div class="local-badge"><span></span> Procesamiento local</div>
     </header>
 
-    <section class="toolbar card" aria-label="Carga y plantillas">
-      <div class="toolbar-group">
-        <span class="toolbar-label">Documentos</span>
-        <label class="action-button primary-button" for="pdfFiles">Añadir PDF
-          <input id="pdfFiles" type="file" accept="application/pdf" multiple>
+    <section class="sp-card te-toolbar" aria-label="Carga de documentos y plantillas">
+      <div class="sp-toolbar">
+        <span class="sp-toolbar__label">Documentos</span>
+        <label class="sp-btn sp-btn--primary sp-file">
+          <svg class="sp-icon" aria-hidden="true"><use href="../../assets/icons.svg#i-upload"/></svg>Añadir PDF
+          <input id="pdfFiles" type="file" accept="application/pdf,.pdf" multiple>
         </label>
-        <label class="action-button secondary-button" for="pdfFolder">Añadir carpeta
-          <input id="pdfFolder" type="file" accept="application/pdf" webkitdirectory directory multiple>
+        <label class="sp-btn sp-file">
+          <svg class="sp-icon" aria-hidden="true"><use href="../../assets/icons.svg#i-folder"/></svg>Añadir carpeta
+          <input id="pdfFolder" type="file" accept="application/pdf,.pdf" webkitdirectory directory multiple>
         </label>
-      </div>
-      <div class="toolbar-group template-actions">
-        <span class="toolbar-label">Plantillas JSON</span>
-        <label class="action-button secondary-button" for="templateFile">Importar
+        <span class="sp-divider-v" aria-hidden="true"></span>
+        <span class="sp-toolbar__label">Plantillas</span>
+        <label class="sp-btn sp-file">
+          <svg class="sp-icon" aria-hidden="true"><use href="../../assets/icons.svg#i-json"/></svg>Importar JSON
           <input id="templateFile" type="file" accept="application/json,.json">
         </label>
-        <button class="secondary-button" id="exportTemplates" type="button">Descargar JSON</button>
+        <button class="sp-btn" id="exportTemplates" type="button">
+          <svg class="sp-icon" aria-hidden="true"><use href="../../assets/icons.svg#i-download"/></svg>Descargar JSON
+        </button>
       </div>
+      <span class="sp-badge sp-badge--success te-local">
+        <svg class="sp-icon" aria-hidden="true"><use href="../../assets/icons.svg#i-cpu"/></svg>Procesamiento local
+      </span>
     </section>
 
-    <div class="workspace">
-      <aside class="documents-panel card" aria-labelledby="documentsTitle">
-        <div class="panel-heading">
-          <div><span class="eyebrow">Entrada</span><h2 id="documentsTitle">Documentos <span id="documentCount">0</span></h2></div>
-        </div>
-        <div id="documentsList" class="documents-list">
-          <div class="empty-state">Añade uno o varios PDFs para comenzar.</div>
-        </div>
-      </aside>
+    <div class="te-workspace">
+      <div class="te-side">
+        <section class="sp-card te-panel" aria-labelledby="documentsTitle">
+          <h2 class="sp-card__title" id="documentsTitle">Documentos <span class="sp-count" id="documentCount">0</span></h2>
+          <div class="te-list" id="documentsList"></div>
+        </section>
+        <section class="sp-card te-panel" aria-labelledby="pagesTitle">
+          <h2 class="sp-card__title" id="pagesTitle">Páginas</h2>
+          <div class="te-pages" id="pagesList"></div>
+        </section>
+      </div>
 
-      <section class="viewer-panel card" aria-labelledby="viewerTitle">
-        <div class="panel-heading viewer-heading">
-          <div><span class="eyebrow">Previsualización</span><h2 id="viewerTitle">Selecciona un documento</h2></div>
-          <div class="viewer-controls">
-            <button id="previousPage" class="icon-button" type="button" aria-label="Página anterior">←</button>
-            <span id="pageIndicator">— / —</span>
-            <button id="nextPage" class="icon-button" type="button" aria-label="Página siguiente">→</button>
-            <button id="zoomOut" class="icon-button" type="button" aria-label="Alejar">−</button>
-            <span id="zoomIndicator">100%</span>
-            <button id="zoomIn" class="icon-button" type="button" aria-label="Acercar">+</button>
+      <section class="sp-card te-viewer" aria-labelledby="viewerTitle">
+        <div class="te-viewer__head">
+          <div class="sp-card__heading">
+            <h2 class="sp-card__title te-viewer__title" id="viewerTitle">Sin documento</h2>
+            <div class="sp-status" id="pageStatus" role="status" aria-live="polite"></div>
+          </div>
+          <div class="sp-toolbar te-viewer__controls">
+            <button class="sp-btn sp-btn--icon sp-btn--sm" id="previousPage" type="button" aria-label="Página anterior" disabled>
+              <svg class="sp-icon" aria-hidden="true"><use href="../../assets/icons.svg#i-chevron-left"/></svg>
+            </button>
+            <span class="te-indicator" id="pageIndicator">— / —</span>
+            <button class="sp-btn sp-btn--icon sp-btn--sm" id="nextPage" type="button" aria-label="Página siguiente" disabled>
+              <svg class="sp-icon" aria-hidden="true"><use href="../../assets/icons.svg#i-chevron-right"/></svg>
+            </button>
+            <span class="sp-divider-v" aria-hidden="true"></span>
+            <button class="sp-btn sp-btn--icon sp-btn--sm" id="zoomOut" type="button" aria-label="Alejar" disabled>
+              <svg class="sp-icon" aria-hidden="true"><use href="../../assets/icons.svg#i-zoom-out"/></svg>
+            </button>
+            <span class="te-indicator" id="zoomIndicator">100%</span>
+            <button class="sp-btn sp-btn--icon sp-btn--sm" id="zoomIn" type="button" aria-label="Acercar" disabled>
+              <svg class="sp-icon" aria-hidden="true"><use href="../../assets/icons.svg#i-zoom-in"/></svg>
+            </button>
           </div>
         </div>
-        <div id="pageCanvasWrap" class="page-canvas-wrap">
-          <div class="empty-state">La página seleccionada aparecerá aquí.</div>
+        <div class="te-canvas-wrap" id="canvasWrap">
+          <label class="sp-dropzone te-drop" id="viewerDrop">
+            <svg class="sp-icon" aria-hidden="true"><use href="../../assets/icons.svg#i-file"/></svg>
+            <strong>Arrastra PDFs aquí</strong>
+            <span>o haz clic para seleccionarlos. La página elegida se mostrará en este espacio.</span>
+            <input id="pdfDrop" type="file" accept="application/pdf,.pdf" multiple>
+          </label>
           <canvas id="pageCanvas" hidden></canvas>
         </div>
-        <div class="page-status" id="pageStatus" role="status" aria-live="polite">Sin documento seleccionado.</div>
       </section>
 
-      <aside class="pages-panel card" aria-labelledby="pagesTitle">
-        <div class="panel-heading"><div><span class="eyebrow">Documento actual</span><h2 id="pagesTitle">Páginas</h2></div></div>
-        <div id="pagesList" class="pages-list"><div class="empty-state">Las páginas se listarán aquí.</div></div>
-      </aside>
-
-      <section class="templates-panel card" aria-labelledby="templatesTitle">
-        <div class="panel-heading"><div><span class="eyebrow">Biblioteca local</span><h2 id="templatesTitle">Plantillas <span id="templateCount">0</span></h2></div></div>
-        <div id="templatesList" class="templates-list"><div class="empty-state">No hay plantillas cargadas.</div></div>
+      <section class="sp-card te-panel te-templates" aria-labelledby="templatesTitle">
+        <h2 class="sp-card__title" id="templatesTitle">Plantillas <span class="sp-count" id="templateCount">0</span></h2>
+        <div class="te-list" id="templatesList"></div>
       </section>
     </div>
   </main>
-  <div id="toastRegion" class="toast-region" aria-live="polite"></div>
-  <script type="module" src="./app.js?v=20261117"></script>
 </body>
 </html>

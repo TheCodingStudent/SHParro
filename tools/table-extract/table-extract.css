@@ -1,0 +1,90 @@
+﻿/* Extractor de tablas: layout only. Components come from assets/css/components.css. */
+
+.te-toolbar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--sp-3); padding: var(--sp-3) var(--sp-4); }
+.te-local { height: 26px; }
+
+.te-workspace {
+  display: grid;
+  grid-template-columns: 260px minmax(0, 1fr) 280px;
+  gap: var(--sp-4);
+  align-items: start;
+}
+.te-side { display: grid; gap: var(--sp-4); }
+.te-panel { gap: var(--sp-3); padding: var(--sp-4); }
+.te-panel .sp-card__title { font-size: var(--fs-md); }
+
+.te-list { display: grid; gap: var(--sp-2); max-height: 340px; overflow-y: auto; }
+.te-list .sp-empty { padding: var(--sp-5) var(--sp-3); }
+
+.te-item {
+  display: grid;
+  gap: 4px;
+  width: 100%;
+  padding: var(--sp-2) var(--sp-3);
+  border: 1px solid var(--border);
+  border-radius: var(--r-md);
+  background: var(--surface);
+  color: var(--text);
+  text-align: left;
+  transition: border-color var(--dur-fast), background var(--dur-fast);
+}
+button.te-item:hover { border-color: var(--border-strong); background: var(--surface-2); }
+.te-item[aria-current="true"] { border-color: var(--accent); background: var(--accent-soft); }
+.te-item__name { overflow: hidden; font-size: var(--fs-sm); font-weight: 600; text-overflow: ellipsis; white-space: nowrap; }
+.te-item__meta { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; color: var(--text-3); font-size: var(--fs-xs); }
+.te-template { grid-template-columns: minmax(0, 1fr) auto; align-items: center; }
+
+.te-pages { display: grid; grid-template-columns: repeat(auto-fill, minmax(72px, 1fr)); gap: var(--sp-2); max-height: 420px; overflow-y: auto; }
+.te-thumb {
+  display: grid;
+  justify-items: center;
+  gap: 4px;
+  padding: 6px;
+  border: 1px solid var(--border);
+  border-radius: var(--r-md);
+  background: var(--surface);
+  color: var(--text-2);
+  font-size: var(--fs-2xs);
+  font-weight: 600;
+}
+.te-thumb:hover { border-color: var(--border-strong); }
+.te-thumb[aria-current="true"] { border-color: var(--accent); background: var(--accent-soft); color: var(--accent-text); }
+.te-thumb canvas { width: 100%; height: auto; border-radius: 3px; background: #fff; box-shadow: var(--shadow-sm); }
+.te-thumb__dot { width: 6px; height: 6px; border-radius: 50%; background: var(--border-strong); }
+.te-thumb__dot[data-assigned="true"] { background: var(--success); }
+
+.te-viewer { gap: var(--sp-3); padding: var(--sp-4); min-height: 560px; }
+.te-viewer__head { display: flex; flex-wrap: wrap; align-items: flex-start; justify-content: space-between; gap: var(--sp-3); }
+.te-viewer__title { max-width: 48ch; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.te-indicator { min-width: 56px; color: var(--text-2); font-family: var(--font-mono); font-size: var(--fs-xs); text-align: center; }
+
+.te-canvas-wrap {
+  display: grid;
+  place-items: start center;
+  min-height: 480px;
+  max-height: 72vh;
+  padding: var(--sp-4);
+  overflow: auto;
+  border-radius: var(--r-md);
+  background: var(--surface-3);
+}
+.te-drop { align-self: stretch; justify-self: stretch; place-content: center; }
+#pageCanvas { max-width: none; background: #fff; box-shadow: var(--shadow-md); }
+
+@media (max-width: 1180px) {
+  .te-workspace { grid-template-columns: 240px minmax(0, 1fr); }
+  .te-templates { grid-column: 1 / -1; }
+}
+
+@media (max-width: 760px) {
+  .te-workspace { grid-template-columns: minmax(0, 1fr); }
+  .te-side { grid-template-columns: minmax(0, 1fr); }
+  .te-pages { grid-auto-flow: column; grid-auto-columns: 72px; grid-template-columns: none; overflow-x: auto; }
+  .te-viewer { min-height: 0; }
+  .te-canvas-wrap { min-height: 320px; padding: var(--sp-2); }
+  .te-pages:has(> .sp-empty) { display: block; }
+  .te-panel:has(.te-pages > .sp-empty) { display: none; }
+  .te-toolbar .sp-divider-v, .te-toolbar .sp-toolbar__label, .te-local { display: none; }
+  .te-toolbar .sp-toolbar { display: grid; grid-template-columns: 1fr 1fr; width: 100%; }
+  .te-toolbar .sp-btn { padding: 0 var(--sp-2); }
+}
