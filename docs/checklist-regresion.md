@@ -53,6 +53,12 @@ Inventario de lo que cada herramienta debe seguir haciendo después de cualquier
 - [ ] Búsqueda de lugares con Nominatim (México) y vuelo al resultado.
 - [ ] Zoom, ubicación GPS con círculo de precisión y mensajes de error de permisos.
 - [ ] Coordenadas del cursor (lat/lon) en EPSG:4326.
+- [ ] Geodesia → RGNA · INEGI: 31 estaciones vigentes (28 INEGI + 3 cooperativas: IIEG, IMIP, IMIE) y 2 históricas (ICMX, CULC), con forma distinta para cada tipo y código visible desde el zoom 7.
+- [ ] La leyenda dice **ITRF2008 · época 2010.0** y si los datos vienen de INEGI en vivo o de la copia local (`rgna-snapshot.json`, se usa si INEGI no responde).
+- [ ] Buscar "COL2" o "colima" en el buscador de capas lista la estación; al elegirla enciende la capa, vuela a ella y abre la ficha.
+- [ ] Ficha: marco y época en el bloque de coordenadas, copia con marco y época, avisos (COL2 y MEXI: sismo; IGDL: reubicación de ICMX), equipo, dos fotos, log IGS con historial y XYZ aproximada rotulada como no oficial, fuentes.
+- [ ] Dentro de JARVIS la ficha muestra la ventana de días RINEX del portal y sus avisos (UQRO); fuera de JARVIS explica que hace falta JARVIS y deja el enlace al portal.
+- [ ] La estación seleccionada no queda tapada por la ficha (derecha en escritorio, hoja inferior en móvil); `Escape` la cierra.
 
 ## Notas de campo (`field-notes`)
 

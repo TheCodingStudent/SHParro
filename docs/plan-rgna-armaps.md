@@ -1,6 +1,6 @@
 # Plan: estaciones de la RGNA de INEGI en ArMAPS
 
-Fecha: 2026-12-07 · Estado: **en curso**. Fases 1 a 3 completadas.
+Fecha: 2026-12-07 · Estado: **implementado** (fases 1–4). Queda una verificación manual, marcada como pendiente.
 
 Capa con las estaciones de la Red Geodésica Nacional Activa (RGNA) de INEGI en ArMAPS. Al tocar una estación se abre una ficha con toda la información que INEGI publica de ella, con el marco y la época de las coordenadas siempre a la vista.
 
@@ -65,10 +65,10 @@ Ficha (`station-panel.js`) a la derecha en escritorio y como hoja inferior en m�
 ### Fase 3: completada (2026-12-07)
 JARVIS (rama `armaps-rgna`): `GET /api/inegi/rgna/estacion/{codigo}` abre la sesión del portal, pide `FechasEst`, descarta fechas inválidas (INEGI manda `2026-01-00`) y devuelve primer día, último día, total y los avisos del portal que nombran la estación (caché 1 h; última copia si INEGI falla). La ficha lo muestra como **ventana de consulta del portal**, no como días con archivo: UQRO aparece hasta hoy aunque INEGI avisa que no transmite desde el 24-nov-2026. Fuera de JARVIS, la ficha lo explica y deja el enlace al portal.
 
-### Fase 4: verificación y documentación
-- Capturas en escritorio y móvil (puppeteer-core con Edge), con INEGI disponible y con el respaldo.
-- `docs/checklist-regresion.md` y la ayuda de ArMAPS.
-- Comparar el JSON en vivo con el respaldo y documentar cómo actualizar la copia local.
+### Fase 4: completada (2026-12-07)
+Probado con puppeteer + Edge: directo y dentro de la shell, 1280 y 390 px, claro y oscuro, con INEGI bloqueado (copia local) y con la respuesta de JARVIS simulada. Documentado en `checklist-regresion.md`, `project-context.md` (incluye cómo actualizar `rgna-snapshot.json`), `README.md` y `tools.json`.
+
+**Pendiente:** probar la sección RINEX con JARVIS corriendo de verdad (Caddy + uvicorn) y, en el servidor, `git pull` de ambos repos y `systemctl --user restart jarvis-api`.
 
 ## Riesgos
 

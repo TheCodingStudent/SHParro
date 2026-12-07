@@ -39,13 +39,13 @@
     "id": "armaps",
     "name": "ArMAPS",
     "shortName": "MAPAS",
-    "description": "Visor cartográfico con mapas base y capas WMS de INEGI, CONABIO y NASA.",
+    "description": "Visor cartográfico con mapas base, capas WMS de INEGI, CONABIO y NASA, y las estaciones RGNA de INEGI.",
     "category": "Mapas y relieve",
     "path": "./tools/armaps/",
     "status": "available",
     "offline": false,
     "icon": "map",
-    "keywords": "mapa capas wms wmts leaflet satelite gps ubicacion buscar lugar"
+    "keywords": "mapa capas wms wmts leaflet satelite gps ubicacion buscar lugar rgna estaciones geodesicas rinex itrf2008"
   },
   {
     "id": "cem-elevation",
