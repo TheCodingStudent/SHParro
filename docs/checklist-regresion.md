@@ -74,3 +74,17 @@ Inventario de lo que cada herramienta debe seguir haciendo después de cualquier
 - [ ] Visor con página anterior/siguiente y zoom 50 %–250 %.
 - [ ] Plantillas: carga inicial de `templates.json`, importar JSON (arreglo o `{plantillas: []}`), descargar JSON, asignar plantilla a la página activa.
 - [ ] Estado de página: sin plantilla / plantilla asignada.
+
+## Cielo GNSS (`gnss-sky`)
+
+- [ ] Pide la ubicación del dispositivo; con permiso muestra "Mi ubicación (±N m)". Sin permiso usa Chihuahua, Chihuahua y lo indica con el borde ámbar y el texto de "Sistemas".
+- [ ] El menú de ubicación cambia a "JARVIS (servidor)" (solo dentro de JARVIS) o a un punto tocado en el globo.
+- [ ] Los 4 sistemas se distinguen por forma, color y prefijo (● G, ▲ R, ◆ E, ■ C) en el globo, el cielo, los chips y las gráficas.
+- [ ] Los filtros de sistema cambian el globo, el cielo, el DOP y el pronóstico.
+- [ ] La máscara (10°, 15° o 20°) cambia los visibles, el DOP y el pronóstico.
+- [ ] El deslizador mueve el globo, el cielo, el DOP y el cursor de las gráficas; "Ahora" vuelve al tiempo real.
+- [ ] Tocar un satélite abre su ficha y dibuja su órbita; Esc la cierra.
+- [ ] Avisos GPS: muestra los PRN fuera de servicio y los excluye del DOP.
+- [ ] Clima espacial: riesgo RTK, gráfica de Kp con el pronóstico rayado.
+- [ ] "Desde JARVIS" compara el PDOP del servidor con el tuyo.
+- [ ] Fuera de JARVIS: carga las órbitas de CelesTrak y el Kp de NOAA directo, y explica que no hay avisos.

@@ -1,0 +1,127 @@
+<!doctype html>
+<html lang="es-MX">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#05070d">
+  <title>Cielo GNSS — SHParro</title>
+  <link rel="icon" href="../../assets/favicon.svg" type="image/svg+xml">
+  <script src="../../assets/js/boot.js"></script>
+  <!-- The scene is always "space": this tool stays dark regardless of the SHParro theme. -->
+  <script>document.documentElement.setAttribute("data-theme", "dark");</script>
+  <link rel="stylesheet" href="../../assets/css/tokens.css">
+  <link rel="stylesheet" href="../../assets/css/base.css">
+  <link rel="stylesheet" href="../../assets/css/components.css">
+  <link rel="stylesheet" href="./gnss-sky.css">
+  <script src="./vendor/globe.gl.min.js" defer></script>
+  <script type="module" src="./main.js"></script>
+</head>
+<body class="gs">
+  <h1 class="visually-hidden">Cielo GNSS</h1>
+
+  <div class="gs-scene" aria-label="Globo terrestre con los satélites GNSS">
+    <div id="globe" class="gs-globe"></div>
+    <div class="gs-scene__status" id="sceneStatus" role="status" aria-live="polite">
+      <span class="sp-spinner" aria-hidden="true"></span><span>Cargando órbitas…</span>
+    </div>
+  </div>
+
+  <!-- Ornament: location, mask -->
+  <header class="gs-ornament gs-ornament--top">
+    <span class="gs-brand">Cielo GNSS</span>
+    <span class="gs-divider" aria-hidden="true"></span>
+    <div class="gs-location">
+      <button class="gs-pill" id="locationButton" type="button" aria-haspopup="true" aria-expanded="false" aria-controls="locationMenu">
+        <svg class="sp-icon" aria-hidden="true"><use href="../../assets/icons.svg#i-locate"/></svg>
+        <span id="locationLabel">Obteniendo ubicación…</span>
+        <svg class="sp-icon gs-chevron" aria-hidden="true"><use href="../../assets/icons.svg#i-chevron-down"/></svg>
+      </button>
+      <div class="gs-menu gs-glass" id="locationMenu" role="menu" hidden>
+        <button type="button" role="menuitem" data-location="gps">
+          <svg class="sp-icon" aria-hidden="true"><use href="../../assets/icons.svg#i-locate"/></svg>Mi ubicación (GPS del dispositivo)
+        </button>
+        <button type="button" role="menuitem" data-location="server">
+          <svg class="sp-icon" aria-hidden="true"><use href="../../assets/icons.svg#i-cpu"/></svg>Ubicación de JARVIS (servidor)
+        </button>
+        <button type="button" role="menuitem" data-location="pick">
+          <svg class="sp-icon" aria-hidden="true"><use href="../../assets/icons.svg#i-pin"/></svg>Elegir un punto en el globo
+        </button>
+      </div>
+    </div>
+    <div class="gs-segmented" role="group" aria-label="Máscara de elevación">
+      <button type="button" data-mask="10" aria-pressed="false">10°</button>
+      <button type="button" data-mask="15" aria-pressed="true">15°</button>
+      <button type="button" data-mask="20" aria-pressed="false">20°</button>
+    </div>
+  </header>
+
+  <main class="gs-panels">
+    <div class="gs-column gs-column--left">
+      <section class="gs-window gs-glass" aria-labelledby="systemsTitle">
+        <h2 id="systemsTitle">Sistemas</h2>
+        <p class="gs-caption" id="systemsCaption">Satélites sobre la máscara, desde tu ubicación.</p>
+        <ul class="gs-systems" id="systemsList"></ul>
+      </section>
+
+      <section class="gs-window gs-glass" aria-labelledby="noticesTitle">
+        <h2 id="noticesTitle">Avisos GPS</h2>
+        <div id="notices" class="gs-notices"><p class="gs-caption">Cargando…</p></div>
+      </section>
+
+      <section class="gs-window gs-glass" aria-labelledby="spaceTitle">
+        <div class="gs-window__head">
+          <h2 id="spaceTitle">Clima espacial</h2>
+          <span class="gs-risk" id="riskBadge"></span>
+        </div>
+        <p class="gs-caption" id="riskText"></p>
+        <div id="kpChart" class="gs-chart-wrap"></div>
+        <div class="gs-legend" id="kpLegend"></div>
+        <dl class="gs-facts" id="solarWind"></dl>
+      </section>
+    </div>
+
+    <div class="gs-column gs-column--right">
+      <section class="gs-window gs-glass" aria-labelledby="skyTitle">
+        <div class="gs-window__head">
+          <h2 id="skyTitle">Cielo</h2>
+          <span class="gs-caption" id="skyTime"></span>
+        </div>
+        <div class="gs-sky-wrap" id="skyPlot"></div>
+        <div class="gs-dop" id="dopNow"></div>
+      </section>
+
+      <section class="gs-window gs-glass" aria-labelledby="forecastTitle">
+        <div class="gs-window__head">
+          <h2 id="forecastTitle">Próximas 24 h</h2>
+          <span class="gs-caption" id="forecastStatus"></span>
+        </div>
+        <p class="gs-summary" id="forecastSummary"></p>
+        <h3 class="gs-subtitle">PDOP</h3>
+        <div id="pdopChart" class="gs-chart-wrap"></div>
+        <h3 class="gs-subtitle">Satélites utilizables por hora</h3>
+        <div id="countsChart" class="gs-chart-wrap"></div>
+        <div class="gs-legend" id="countsLegend"></div>
+      </section>
+
+      <section class="gs-window gs-glass" aria-labelledby="serverTitle" id="serverWindow" hidden>
+        <h2 id="serverTitle">Desde JARVIS</h2>
+        <p class="gs-caption" id="serverCaption"></p>
+        <div class="gs-compare" id="serverCompare"></div>
+      </section>
+    </div>
+  </main>
+
+  <!-- Ornament: systems and time -->
+  <footer class="gs-ornament gs-ornament--bottom">
+    <div class="gs-chips" id="systemToggles" role="group" aria-label="Sistemas mostrados y usados en el DOP"></div>
+    <span class="gs-divider" aria-hidden="true"></span>
+    <div class="gs-time">
+      <button class="gs-pill gs-pill--accent" id="nowButton" type="button" aria-pressed="true">Ahora</button>
+      <input type="range" id="timeSlider" min="0" max="288" value="0" step="1" aria-label="Hora a mostrar (próximas 24 horas)">
+      <output id="timeLabel" for="timeSlider" class="gs-time__label"></output>
+    </div>
+  </footer>
+
+  <div class="gs-card gs-glass" id="satCard" role="dialog" aria-labelledby="satCardTitle" hidden></div>
+</body>
+</html>

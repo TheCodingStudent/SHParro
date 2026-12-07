@@ -1,6 +1,6 @@
 # Plan: herramienta "Cielo GNSS" (dashboard de satélites)
 
-Fecha: 2026-12-06 · Estado: **aprobado; en ejecución** (fase 1 en curso)
+Fecha: 2026-12-06 · Estado: **implementado** (fases 1–5). Quedan verificaciones manuales, marcadas como pendientes.
 
 Dashboard para planear y entender el trabajo GNSS en campo: un globo 3D de la Tierra al centro, rodeado de paneles flotantes con la estética de **visionOS** (Apple Vision Pro).
 
@@ -108,36 +108,47 @@ Escritorio                                                    Móvil
 - [x] `GET /api/ajustes/ubicacion`: ubicación del servidor.
 - [x] Pruebas de los endpoints (la segunda llamada, ya en caché, tarda unos 80 ms) y documentación en `CLAUDE.md` de JARVIS.
 
-### Fase 2: motor de cálculo (`tools/gnss-sky/orbits.js`)
+### Fase 2: motor de cálculo ✅ completada
 
-- [ ] Carga de `satellite.js` (copia local en `vendor/`).
-- [ ] Tabla NORAD → PRN o slot para Galileo y GLONASS (ver hallazgos de la fase 1).
-- [ ] Posición ECI → ECEF → geodésica, y azimut/elevación desde un observador.
-- [ ] DOP (GDOP, PDOP, HDOP y VDOP) con filtro por sistema y exclusión de satélites fuera de servicio.
-- [ ] Pronóstico de 24 h cada 5 min en un *Web Worker*.
-- [ ] Pruebas contra valores de referencia (Trimble GNSS Planning) para Chihuahua y Ciudad Juárez.
+- [x] `satellite.js` 7.2.0: copia local reducida en `vendor/satellite/` (solo SGP4 y transformaciones, sin el módulo WASM).
+- [x] PRN de los 4 sistemas: JARVIS anota cada elemento con su PRN vigente, tomado de los metadatos de satélites del IGS (`igs_satellite_metadata.snx`, caché de 24 h). 128 de 129 satélites tienen PRN; el que no lo tiene se muestra como "sin PRN asignado" y no se usa en el DOP.
+- [x] `orbits.js`: SGP4, azimut y elevación, DOP con un término de reloj por sistema, bandas de PDOP y pronóstico.
+- [x] Pronóstico de 24 h cada 5 min en `forecast-worker.js` (unos 160 ms, fuera del hilo principal).
+- [x] Prueba con los elementos reales: en Chihuahua y Ciudad Juárez, 7–8 satélites por sistema sobre 15°, PDOP ≈ 1.15 con los 4 sistemas y 3–5 solo con GPS; altitud de GPS ≈ 20 200 km.
+- [ ] **Pendiente (manual):** comparar con Trimble GNSS Planning Online para el mismo punto y fecha.
 
-### Fase 3: globo
+### Fase 3: globo ✅ completada
 
-- [ ] Escena con `globe.gl` (copia local en `vendor/`), textura GIBS del día y terminador día/noche.
-- [ ] Satélites con forma y color por sistema; órbitas del sistema seleccionado; ubicación del usuario con su cono de visibilidad (máscara).
-- [ ] Rendimiento: pausar cuando la pestaña no está visible, limitar las órbitas dibujadas y probar en el iPhone.
-- [ ] Reducción de movimiento.
+- [x] `globe.gl` 2.46.2, copia local en `vendor/`. Satélites como elementos HTML con la forma y el color de su sistema; los que están detrás de la Tierra se atenúan.
+- [x] Textura: VIIRS NOAA-20 del día anterior, con mezcla suave sobre Blue Marble (relieve y batimetría) donde VIIRS no tiene datos (noche polar o franjas sin pasada).
+- [x] Ubicación con un anillo pulsante; órbita del satélite seleccionado; giro automático que se detiene al tocar el globo.
+- [x] Pausa cuando la pestaña no está visible; `prefers-reduced-motion` desactiva el giro y los anillos.
+- [ ] **No incluido:** el terminador día/noche (globe.gl no lo trae y requiere un shader propio). Queda como mejora opcional.
 
-### Fase 4: paneles y ornamentos
+### Fase 4: paneles y ornamentos ✅ completada
 
-- [ ] Sistema visual de vidrio (estilo visionOS) dentro de la hoja de la herramienta, con tokens `--glass-*`.
-- [ ] Paneles: Sistemas, Cielo con DOP, Pronóstico de 24 h, Avisos, Clima espacial con el indicador de riesgo RTK, y Servidor (comparación).
-- [ ] Ornamentos: selector de ubicación, filtros de sistema, máscara y deslizador de tiempo sincronizado con globo, cielo y DOP.
-- [ ] Ficha de satélite al tocarlo.
-- [ ] Gráficas con la skill de visualización de datos; validar los colores de los sistemas.
+- [x] Material de vidrio estilo visionOS (`gnss-sky.css`): ventanas translúcidas con desenfoque, borde iluminado arriba y esquinas de 28 px; ornamentos en forma de píldora.
+- [x] Ventanas:
+  - **Sistemas:** visibles por sistema y total activo.
+  - **Avisos GPS:** NANU vigentes y PRN fuera de servicio, excluidos del DOP.
+  - **Clima espacial:** riesgo RTK, gráfica de Kp observado y pronosticado, viento solar y escalas NOAA.
+  - **Cielo:** gráfica polar, PDOP grande con su banda, y HDOP, VDOP y GDOP.
+  - **Próximas 24 h:** resumen en texto, PDOP con bandas rotuladas y satélites por hora apilados por sistema.
+  - **Desde JARVIS:** comparación del PDOP del servidor contra el tuyo.
+- [x] Ornamentos:
+  - selector de ubicación: GPS del dispositivo, ubicación de JARVIS o un punto tocado en el globo;
+  - máscara de 10°, 15° o 20°;
+  - filtros por sistema, que cambian el globo, el cielo, el DOP y el pronóstico;
+  - deslizador de tiempo de 24 h y botón "Ahora".
+- [x] Ficha del satélite al tocarlo en el globo o en el cielo.
+- [x] Gráficas según la skill de visualización: un solo eje por gráfica (PDOP y conteos van separados), bandas con etiqueta, tooltips y una tabla oculta para lectores de pantalla. Colores de los sistemas validados con el script de la skill (ΔE normal ≥ 17; daltonismo 6.1, permitido gracias a la forma).
 
-### Fase 5: cierre
+### Fase 5: cierre ✅ completada
 
-- [ ] Versión móvil, accesibilidad (contraste, teclado y lector de pantalla) y temas.
-- [ ] Registro en `tools.json` y en el respaldo de `shell.js`; icono en el sprite.
-- [ ] Documentación (`project-context.md`, `checklist-regresion.md`) y capturas de validación.
-
+- [x] Versión móvil: globo arriba (52 % de la pantalla), ventanas apiladas debajo y ornamento inferior en un solo renglón.
+- [x] Registro en `tools.json` y en el respaldo de `shell.js`; icono `satellite` en el sprite.
+- [x] Documentación (`README.md`, `project-context.md`, `checklist-regresion.md`) y capturas de validación en escritorio y móvil.
+- [ ] **Pendiente (manual):** probar el rendimiento del globo en el iPhone y el permiso de ubicación desde Safari dentro de la shell.
 ## Riesgos
 
 - **Rendimiento del globo en el iPhone:** se limita el número de órbitas y se pausa la animación cuando la pestaña no está visible.

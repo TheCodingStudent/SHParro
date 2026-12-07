@@ -1,4 +1,4 @@
-﻿[
+[
   {
     "id": "tran-all",
     "name": "Transformación de coordenadas INEGI",
@@ -22,6 +22,18 @@
     "offline": true,
     "icon": "swap",
     "keywords": "latitud longitud grados dms dmm wgs84 zona hemisferio csv"
+  },
+  {
+    "id": "gnss-sky",
+    "name": "Cielo GNSS",
+    "shortName": "GNSS",
+    "description": "Satélites GPS, GLONASS, Galileo y BeiDou en vivo, DOP y pronóstico de 24 h para tu ubicación, avisos GPS y clima espacial.",
+    "category": "Geodesia y coordenadas",
+    "path": "./tools/gnss-sky/",
+    "status": "available",
+    "offline": false,
+    "icon": "satellite",
+    "keywords": "satelites gnss gps glonass galileo beidou dop pdop sky plot pronostico nanu clima espacial kp rtk"
   },
   {
     "id": "armaps",

@@ -1,4 +1,4 @@
-﻿/*
+/*
  * SHParro shell: tool registry, sidebar, home catalog, command palette and iframe router.
  * Routes: "#tool=<id>" opens a tool; no hash shows the home catalog.
  * Each tool keeps its own iframe once opened, so switching tools preserves their state.
@@ -13,6 +13,7 @@ import { hubAvailable } from "./core/hub.js";
 const FALLBACK_TOOLS = [
   { id: "tran-all", name: "Transformación de coordenadas INEGI", shortName: "TRAN-ALL", description: "Transforma coordenadas UTM entre NAD27, ITRF92 y ITRF2008 con los servicios oficiales de INEGI.", category: "Geodesia y coordenadas", path: "./tools/tran-all/", status: "available", offline: false, icon: "globe" },
   { id: "utm-converter", name: "Conversor UTM", shortName: "UTM", description: "Convierte coordenadas UTM a geográficas y viceversa, punto por punto o por lote.", category: "Geodesia y coordenadas", path: "./tools/utm-converter/", status: "available", offline: true, icon: "swap" },
+  { id: "gnss-sky", name: "Cielo GNSS", shortName: "GNSS", description: "Satélites GPS, GLONASS, Galileo y BeiDou en vivo, DOP y pronóstico de 24 h para tu ubicación, avisos GPS y clima espacial.", category: "Geodesia y coordenadas", path: "./tools/gnss-sky/", status: "available", offline: false, icon: "satellite" },
   { id: "armaps", name: "ArMAPS", shortName: "MAPAS", description: "Visor cartográfico con mapas base y capas WMS de INEGI, CONABIO y NASA.", category: "Mapas y relieve", path: "./tools/armaps/", status: "available", offline: false, icon: "map" },
   { id: "cem-elevation", name: "Consulta de elevaciones CEM", shortName: "CEM", description: "Consulta elevaciones por punto o por lote y descarga modelos digitales de elevación de INEGI.", category: "Mapas y relieve", path: "./tools/cem-elevation/", status: "available", offline: false, icon: "mountain" },
   { id: "field-notes", name: "Notas de campo", shortName: "NOTAS", description: "Registra notas con imágenes y la ubicación del dispositivo, organizadas por proyecto.", category: "Campo y documentos", path: "./tools/field-notes/", status: "available", offline: true, icon: "notebook" },

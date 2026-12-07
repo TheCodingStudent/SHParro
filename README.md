@@ -8,6 +8,7 @@ Portal personal de herramientas web geoespaciales y de campo. Es un sitio estát
 |---|---|---|
 | Transformación de coordenadas INEGI (`tran-all`) | UTM entre NAD27, ITRF92 e ITRF2008 con TRANINV y TRANITRF; reporte imprimible | No |
 | Conversor UTM (`utm-converter`) | UTM ⇄ geográficas por punto o por lote, cinco datums | Sí |
+| Cielo GNSS (`gnss-sky`) | Satélites GPS, GLONASS, Galileo y BeiDou en un globo 3D, vista del cielo, DOP y pronóstico de 24 h para la ubicación del dispositivo, avisos GPS y clima espacial | No |
 | ArMAPS (`armaps`) | Visor Leaflet con mapas base y capas WMS/WMTS de INEGI, CONABIO, NASA y terrestris | No |
 | Consulta de elevaciones CEM (`cem-elevation`) | Elevación por punto o lote (WCS) y descarga de MDE por carta | No |
 | Notas de campo (`field-notes`) | Notas con fotos geolocalizadas, por proyecto, guardadas en el navegador | Sí |
