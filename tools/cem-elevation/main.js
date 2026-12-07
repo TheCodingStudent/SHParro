@@ -1,157 +1,219 @@
-const tabs=[...document.querySelectorAll("[data-source]")];
-const panels=[...document.querySelectorAll("[data-panel]")];
-const batchRows=document.querySelector("#batchRows");
-const batchData=[["",""]];
-let batchResults=[];
+/*
+ * CEM: elevation queries against INEGI.
+ * - Chart downloads (MDE 1:10,000) from the elevacionesmex catalog.
+ * - Point and batch elevation from the national CEM WCS (GeoTIFF read with geotiff.js).
+ */
+import { $, html, render } from "../../assets/js/core/dom.js";
+import { icon } from "../../assets/js/core/icons.js";
+import { initTheme } from "../../assets/js/core/theme.js";
+import { setStatus, setBusy, flashLabel, initTabs, toast } from "../../assets/js/core/ui.js";
+import { parseNumber, formatNumber, fixed } from "../../assets/js/core/format.js";
+import { copyText, toTsv, downloadCsv } from "../../assets/js/core/io.js";
+import { createSheet } from "../../assets/js/core/sheet.js";
 
-const numberValue=value=>Number(String(value ?? "").trim().replace(/\s/g,"").replace(/,/g,"."));
+initTheme();
 
-tabs.forEach(tab=>tab.addEventListener("click",()=>{
-  tabs.forEach(item=>item.classList.toggle("active",item===tab));
-  panels.forEach(panel=>panel.hidden=panel.dataset.panel!==tab.dataset.source);
-}));
+const WCS_URL = "https://gaia.inegi.org.mx/geoserver/cem30_workespace/wcs";
+const CHART_ENDPOINT = "https://www.inegi.org.mx/app/geo2/elevacionesmex/getF10KDescarga.do";
+const CHART_BASE = "https://www.inegi.org.mx/app/geo2/elevacionesmex/";
+const COVERAGES = { 15: "cem3_r15", 30: "cem3_r30", 60: "cem3_r60", 90: "cem3_r90", 120: "cem3_r120" };
+const BOUNDS = { south: 14.5, north: 32.75, west: -117.2, east: -86.7 };
 
-function wcsUrl(lat,lon,resolution,format="GeoTIFF") {
-  const delta=resolution===15?0.002:0.01;
-  const coverage={15:"cem30_workespace:cem3_r15",30:"cem30_workespace:cem3_r30",60:"cem30_workespace:cem3_r60",90:"cem30_workespace:cem3_r90",120:"cem30_workespace:cem3_r120"}[resolution];
-  const params=new URLSearchParams({
-    service:"WCS",version:"1.0.0",request:"GetCoverage",coverage,
-    crs:"EPSG:4326",bbox:[lon-delta,lat-delta,lon+delta,lat+delta].join(","),
-    format,width:"32",height:"32"
+const toNumber = value => parseNumber(value, { decimalComma: true }) ?? NaN;
+
+/* ---------- Services ---------- */
+
+function wcsUrl(lat, lon, resolution) {
+  const delta = resolution === 15 ? 0.002 : 0.01;
+  const params = new URLSearchParams({
+    service: "WCS", version: "1.0.0", request: "GetCoverage",
+    coverage: `cem30_workespace:${COVERAGES[resolution]}`,
+    crs: "EPSG:4326", bbox: [lon - delta, lat - delta, lon + delta, lat + delta].join(","),
+    format: "GeoTIFF", width: "32", height: "32"
   });
-  return `https://gaia.inegi.org.mx/geoserver/cem30_workespace/wcs?${params}`;
+  return `${WCS_URL}?${params}`;
 }
 
-function validPoint(lat,lon) {
-  return Number.isFinite(lat) && Number.isFinite(lon) && lat>=14.5 && lat<=32.75 && lon>=-117.2 && lon<=-86.7;
-}
+const insideMexico = (lat, lon) => Number.isFinite(lat) && Number.isFinite(lon)
+  && lat >= BOUNDS.south && lat <= BOUNDS.north && lon >= BOUNDS.west && lon <= BOUNDS.east;
 
-async function queryPoint(lat,lon,resolution) {
-  const response=await fetch(wcsUrl(lat,lon,resolution));
+async function queryElevation(lat, lon, resolution) {
+  if (!window.GeoTIFF) throw new Error("No se pudo cargar la librería GeoTIFF; revisa la conexión.");
+  const response = await fetch(wcsUrl(lat, lon, resolution));
   if (!response.ok) throw new Error(`INEGI respondió ${response.status}.`);
-  const data=await response.arrayBuffer();
-  const tiff=await GeoTIFF.fromArrayBuffer(data);
-  const image=await tiff.getImage();
-  const raster=await image.readRasters({samples:[0]});
-  const bbox=image.getBoundingBox();
-  const width=image.getWidth(), height=image.getHeight();
-  const col=Math.max(0,Math.min(width-1,Math.floor((lon-bbox[0])/(bbox[2]-bbox[0])*width)));
-  const row=Math.max(0,Math.min(height-1,Math.floor((bbox[3]-lat)/(bbox[3]-bbox[1])*height)));
-  const elevation=Number(raster[0][row*width+col]);
-  if (!Number.isFinite(elevation) || elevation<=-32768) throw new Error("El punto no contiene una elevación válida.");
+  const tiff = await GeoTIFF.fromArrayBuffer(await response.arrayBuffer());
+  const image = await tiff.getImage();
+  const raster = await image.readRasters({ samples: [0] });
+  const [minX, minY, maxX, maxY] = image.getBoundingBox();
+  const width = image.getWidth();
+  const height = image.getHeight();
+  const col = Math.max(0, Math.min(width - 1, Math.floor((lon - minX) / (maxX - minX) * width)));
+  const row = Math.max(0, Math.min(height - 1, Math.floor((maxY - lat) / (maxY - minY) * height)));
+  const elevation = Number(raster[0][row * width + col]);
+  if (!Number.isFinite(elevation) || elevation <= -32768) throw new Error("El punto no contiene una elevación válida.");
   return elevation;
 }
 
-document.querySelector("#queryWcs").addEventListener("click",async()=>{
-  const lat=numberValue(document.querySelector("#latitude").value);
-  const lon=numberValue(document.querySelector("#longitude").value);
-  const resolution=Number(document.querySelector("#wcsResolution").value);
-  const result=document.querySelector("#wcsResult");
-  const status=document.querySelector("#wcsStatus");
-  result.hidden=true;
-  status.textContent="";
-  if (!validPoint(lat,lon)) {
-    status.textContent="Capture coordenadas geográficas válidas dentro de la cobertura CEM.";
-    return;
-  }
-  try {
-    status.textContent="Consultando cobertura WCS de INEGI...";
-    const elevation=await queryPoint(lat,lon,resolution);
-    result.innerHTML=`<span class="elevation-value">${elevation.toFixed(2)} m</span><br>Latitud ${lat.toFixed(6)} · Longitud ${lon.toFixed(6)} · CEM ${resolution} m`;
-    result.hidden=false;
-    const link=document.querySelector("#downloadRaster");
-    link.hidden=false;
-    link.href=wcsUrl(lat,lon,resolution);
-    status.textContent="Consulta completada.";
-  } catch (error) {
-    status.textContent=`${error.message} Puede requerirse abrir la consulta desde el servidor de INEGI o habilitar acceso CORS/proxy.`;
-  }
-});
+/* ---------- Chart downloads ---------- */
 
-document.querySelector("#findChartDownloads").addEventListener("click",async()=>{
-  const code=document.querySelector("#chartCode").value.trim().toUpperCase();
-  const resolution=document.querySelector("#chartResolution").value;
-  const model=document.querySelector("#chartModel").value;
-  const container=document.querySelector("#chartResult");
-  container.hidden=false;
-  if (!code) {
-    container.innerHTML="<b>Capture una clave de carta.</b>";
-    return;
-  }
-  container.innerHTML="Consultando el catálogo oficial de cartas...";
-  const endpoint="https://www.inegi.org.mx/app/geo2/elevacionesmex/getF10KDescarga.do";
-  try {
-    const response=await fetch(endpoint,{method:"POST",headers:{"Content-Type":"application/x-www-form-urlencoded;charset=UTF-8"},body:new URLSearchParams({res:resolution,mod:model,cve:code})});
-    if (!response.ok) throw new Error(`INEGI respondió ${response.status}.`);
-    const records=await response.json();
-    if (!Array.isArray(records)||!records.length) {
-      container.innerHTML=`No se encontró una carta ${code} con resolución ${resolution} m en el modelo seleccionado.`;
-      return;
-    }
-    container.innerHTML=records.map(record=>{
-      const url=typeof record==="string"?record:(record.url||record.archivo||record.descarga||record.href||Object.values(record)[0]);
-      const name=typeof record==="object"?(record.nombre||record.name||record.archivo||code):url;
-      return `<div class="download-item"><span>${name}</span><a href="${String(url).startsWith("http")?url:"https://www.inegi.org.mx/app/geo2/elevacionesmex/"+url}" target="_blank" rel="noopener">Descargar</a></div>`;
-    }).join("");
-  } catch (error) {
-    container.innerHTML=`El navegador no pudo consultar el servicio de cartas: ${error.message}<br><br><a href="https://www.inegi.org.mx/app/geo2/elevacionesmex/" target="_blank" rel="noopener">Abrir catálogo oficial de MDE 5 m</a>`;
-  }
-});
-
-function renderBatch() {
-  batchRows.innerHTML=batchData.map((row,index)=>`<tr><td>${index+1}</td><td><input data-row="${index}" data-column="0" value="${row[0]??""}"></td><td><input data-row="${index}" data-column="1" value="${row[1]??""}"></td><td class="batch-elevation">${batchResults[index]??""}</td></tr>`).join("");
+function chartRecord(record, code) {
+  const url = typeof record === "string" ? record : (record.url || record.archivo || record.descarga || record.href || Object.values(record)[0]);
+  const name = typeof record === "object" ? (record.nombre || record.name || record.archivo || code) : String(url).split("/").pop();
+  return { name, href: String(url).startsWith("http") ? url : CHART_BASE + url };
 }
 
-batchRows.addEventListener("input",event=>{
-  const input=event.target;
-  const row=Number(input.dataset.row),column=Number(input.dataset.column);
-  if (!Number.isInteger(row)||!Number.isInteger(column)) return;
-  batchData[row][column]=input.value;
-  if (row===batchData.length-1) batchData.push(["",""]);
-});
-batchRows.addEventListener("paste",event=>{
-  const text=event.clipboardData?.getData("text/plain");
-  if (!text)return;
+$("#chartForm").addEventListener("submit", async event => {
   event.preventDefault();
-  const startRow=Number(event.target.dataset.row||0);
-  text.trim().split(/\r?\n/).forEach((line,rowOffset)=>{
-    const cells=line.includes("\t")?line.split("\t"):(line.includes(",")?[...line.matchAll(/(?:^|,)("([^"]|"")*"|[^,]*)/g)].map(match=>match[1]):[line]);
-    while (batchData.length<=startRow+rowOffset) batchData.push(["",""]);
-    batchData[startRow+rowOffset]=[cells[0]||"",cells[1]||""];
-  });
-  renderBatch();
+  const code = $("#chartCode").value.trim().toUpperCase();
+  const resolution = $("#chartResolution").value;
+  const model = $("#chartModel").value;
+  const list = $("#chartResult");
+  const status = $("#chartStatus");
+  list.hidden = true;
+  if (!code) {
+    setStatus(status, "Captura una clave de carta.", "warning");
+    $("#chartCode").focus();
+    return;
+  }
+  setBusy($("#findChart"), true, "Buscando…");
+  setStatus(status, "Consultando el catálogo oficial de cartas…", "busy");
+  try {
+    const response = await fetch(CHART_ENDPOINT, {
+      method: "POST",
+      headers: { "Content-Type": "application/x-www-form-urlencoded;charset=UTF-8" },
+      body: new URLSearchParams({ res: resolution, mod: model, cve: code })
+    });
+    if (!response.ok) throw new Error(`INEGI respondió ${response.status}.`);
+    const records = await response.json();
+    if (!Array.isArray(records) || !records.length) {
+      setStatus(status, `No se encontró la carta ${code} con resolución ${resolution} m en el modelo seleccionado.`, "warning");
+      return;
+    }
+    render(list, records.map(record => chartRecord(record, code)).map(item => html`
+      <li class="cem-download">${icon("file")}<span class="cem-download__name">${item.name}</span>
+        <a class="sp-btn sp-btn--sm sp-btn--primary" href="${item.href}" target="_blank" rel="noopener">${icon("download")}Descargar</a></li>`));
+    list.hidden = false;
+    setStatus(status, `${records.length} ${records.length === 1 ? "archivo disponible" : "archivos disponibles"} para ${code}.`, "success");
+  } catch (error) {
+    render(status, html`${icon("x-circle")}<span>No se pudo consultar el catálogo: ${error.message} <a href="${CHART_BASE}" target="_blank" rel="noopener">Abrir el catálogo oficial de INEGI</a></span>`);
+    status.dataset.tone = "danger";
+  } finally {
+    setBusy($("#findChart"), false);
+  }
 });
 
-document.querySelector("#clearBatch").addEventListener("click",()=>{
-  batchData.splice(0,batchData.length,["",""]);batchResults=[];renderBatch();
-});
-document.querySelector("#queryBatch").addEventListener("click",async()=>{
-  const resolution=15;
-  batchResults=[];
-  const status=document.querySelector("#batchStatus");
-  const points=batchData.filter(row=>row[0]!==""||row[1]!=="");
-  if (!points.length) return;
-  status.textContent=`Consultando ${points.length} puntos...`;
-  for (let index=0;index<batchData.length;index++) {
-    if (!batchData[index][0]&&!batchData[index][1]) continue;
-    const lat=numberValue(batchData[index][0]),lon=numberValue(batchData[index][1]);
-    try {
-      batchResults[index]=validPoint(lat,lon)?(await queryPoint(lat,lon,resolution)).toFixed(2):"Coordenada inválida";
-    } catch {
-      batchResults[index]="Error";
-    }
+/* ---------- Point query ---------- */
+
+function metric(label, value, hero = false) {
+  return html`<div class="sp-metric${hero ? " sp-metric--hero" : ""}"><span class="sp-metric__label">${label}</span><span class="sp-metric__value">${value}</span></div>`;
+}
+
+$("#pointForm").addEventListener("submit", async event => {
+  event.preventDefault();
+  const lat = toNumber($("#latitude").value);
+  const lon = toNumber($("#longitude").value);
+  const resolution = Number($("#pointResolution").value);
+  const result = $("#pointResult");
+  const status = $("#pointStatus");
+  result.hidden = true;
+  if (!insideMexico(lat, lon)) {
+    setStatus(status, "Captura coordenadas geográficas válidas dentro de la cobertura del CEM (territorio nacional).", "warning");
+    return;
   }
-  renderBatch();
-  status.textContent="Consulta masiva completada.";
+  setBusy($("#queryPoint"), true, "Consultando…");
+  setStatus(status, "Consultando la cobertura WCS de INEGI…", "busy");
+  try {
+    const elevation = await queryElevation(lat, lon, resolution);
+    render(result, html`
+      ${metric("Elevación", `${formatNumber(elevation, 2, 2)} m`, true)}
+      <div class="sp-result__grid">
+        ${metric("Latitud", fixed(lat, 6))}${metric("Longitud", fixed(lon, 6))}${metric("Modelo", `CEM ${resolution} m`)}
+      </div>
+      <div class="sp-cluster">
+        <a class="sp-btn sp-btn--sm" href="${wcsUrl(lat, lon, resolution)}" target="_blank" rel="noopener">${icon("download")}Raster del área (GeoTIFF)</a>
+      </div>`);
+    result.hidden = false;
+    setStatus(status, "");
+  } catch (error) {
+    setStatus(status, `${error.message} El servicio de INEGI puede no estar disponible o bloquear solicitudes desde este sitio (CORS).`, "danger");
+  } finally {
+    setBusy($("#queryPoint"), false);
+  }
 });
-document.querySelector("#copyBatch").addEventListener("click",()=>{
-  const text=["Latitud\tLongitud\tElevacion m",...batchData.map((row,index)=>`${row[0]}\t${row[1]}\t${batchResults[index]??""}`)].join("\n");
-  navigator.clipboard.writeText(text);
+
+/* ---------- Batch query ---------- */
+
+let batchDone = false;
+const sheet = createSheet($("#batchSheet"), {
+  columns: [
+    { key: "lat", label: "Latitud", numeric: true, placeholder: "19.4326" },
+    { key: "lon", label: "Longitud", numeric: true, placeholder: "-99.1332" }
+  ],
+  resultColumns: [{
+    key: "elevation",
+    label: "Elevación (m)",
+    numeric: true,
+    render: row => row.error ? html`<span class="sp-badge sp-badge--danger">${row.error}</span>` : row.elevation ?? ""
+  }],
+  autoGrow: true,
+  commaSeparated: true,
+  parse: value => parseNumber(value, { decimalComma: true }),
+  onChange: () => {
+    if (!batchDone) return;
+    batchDone = false;
+    $("#copyBatch").disabled = true;
+    $("#downloadCsv").disabled = true;
+  }
 });
-document.querySelector("#downloadCsv").addEventListener("click",()=>{
-  const csv=["Latitud,Longitud,Elevacion m",...batchData.map((row,index)=>`${row[0]},${row[1]},${batchResults[index]??""}`)].join("\n");
-  const link=document.createElement("a");
-  link.href=URL.createObjectURL(new Blob(["\ufeff"+csv],{type:"text/csv;charset=utf-8"}));
-  link.download="consultas_cem.csv";link.click();
+
+function batchTable() {
+  return [["Latitud", "Longitud", "Elevación m"], ...sheet.getFilledRows().map(({ row }) => [row.lat, row.lon, row.error || row.elevation || ""])];
+}
+
+$("#queryBatch").addEventListener("click", async () => {
+  const filled = sheet.getFilledRows();
+  const status = $("#batchStatus");
+  if (!filled.length) {
+    setStatus(status, "Pega o captura al menos una coordenada.", "warning");
+    return;
+  }
+  const resolution = Number($("#batchResolution").value);
+  sheet.getRows().forEach(row => { delete row.elevation; delete row.error; });
+  setBusy($("#queryBatch"), true, "Consultando…");
+  let failed = 0;
+  for (const [position, { row }] of filled.entries()) {
+    setStatus(status, `Consultando ${position + 1} de ${filled.length}…`, "busy");
+    const lat = toNumber(row.lat);
+    const lon = toNumber(row.lon);
+    if (!insideMexico(lat, lon)) {
+      row.error = "Coordenada inválida";
+      failed += 1;
+    } else {
+      try {
+        row.elevation = fixed(await queryElevation(lat, lon, resolution), 2);
+      } catch {
+        row.error = "Sin respuesta";
+        failed += 1;
+      }
+    }
+    sheet.refresh();
+  }
+  batchDone = true;
+  setBusy($("#queryBatch"), false);
+  $("#copyBatch").disabled = false;
+  $("#downloadCsv").disabled = false;
+  const done = filled.length - failed;
+  setStatus(status, failed ? `${done} de ${filled.length} elevaciones obtenidas; ${failed} con error.` : `${done} ${done === 1 ? "elevación obtenida" : "elevaciones obtenidas"} con CEM ${resolution} m.`, failed ? "warning" : "success");
 });
-renderBatch();
+
+$("#clearBatch").addEventListener("click", () => {
+  sheet.clear();
+  setStatus($("#batchStatus"), "");
+});
+$("#copyBatch").addEventListener("click", async event => {
+  if (await copyText(toTsv(batchTable()))) flashLabel(event.currentTarget, "Copiado");
+  else toast("No se pudo copiar al portapapeles.", { tone: "danger" });
+});
+$("#downloadCsv").addEventListener("click", () => downloadCsv(batchTable(), "consultas_cem.csv"));
+
+initTabs($("#sourceTabs"));

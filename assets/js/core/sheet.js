@@ -211,8 +211,10 @@ export function createSheet(table, options) {
       renderBody();
       changed();
     },
-    setColumns(next) {
+    /** Replaces the input columns and, optionally, the result columns. */
+    setColumns(next, nextResults = settings.resultColumns) {
       columns = next;
+      settings.resultColumns = nextResults;
       renderHead();
       renderBody();
     },

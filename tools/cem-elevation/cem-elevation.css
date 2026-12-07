@@ -1,0 +1,42 @@
+﻿/* CEM: layout only. Components come from assets/css/components.css. */
+
+/* Three fields and the action share one row on desktop; the action keeps its own column. */
+.cem-form {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr)) auto;
+  gap: var(--sp-4);
+  align-items: end;
+}
+
+.cem-inline-field { display: flex; align-items: center; gap: var(--sp-2); white-space: nowrap; }
+.cem-inline-field .sp-select { width: auto; height: var(--control-h-sm); font-size: var(--fs-sm); }
+
+.cem-downloads { display: grid; gap: var(--sp-2); list-style: none; }
+.cem-download {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-3);
+  padding: var(--sp-3) var(--sp-4);
+  border: 1px solid var(--border);
+  border-radius: var(--r-md);
+  background: var(--surface-2);
+}
+.cem-download > .sp-icon { color: var(--accent-text); }
+.cem-download__name { flex: 1; min-width: 0; overflow-wrap: anywhere; font-family: var(--font-mono); font-size: var(--fs-sm); }
+
+.cem-page #batchSheet { min-width: 420px; }
+.cem-page .is-result .sp-badge { font-family: var(--font-sans); }
+
+@media (max-width: 860px) {
+  .cem-form { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .cem-form .sp-btn { grid-column: 1 / -1; }
+}
+
+@media (max-width: 760px) {
+  .cem-page .sp-tabs { width: 100%; }
+  .cem-page .sp-tabs .sp-tab { flex: 1; padding: 0 var(--sp-2); font-size: var(--fs-xs); }
+  .cem-page .sp-tabs .sp-icon { display: none; }
+  .cem-page #batchSheet { min-width: 0; }
+  .cem-page #batchSheet .sp-sheet-input { min-width: 8ch; padding: 0 8px; }
+  .cem-page #batchSheet td.is-result { padding: 0 8px; }
+}

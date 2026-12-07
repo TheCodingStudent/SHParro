@@ -1,4 +1,4 @@
-# Plan de rediseño total de SHParro
+﻿# Plan de rediseño total de SHParro
 
 Rama: `rediseno-total` · Fecha: 2026-12-06
 
@@ -51,18 +51,13 @@ Cada herramienta carga `tokens + base + components + su propia hoja` y sus módu
 Fase 0 completada: capturas de referencia tomadas e inventario en [checklist-regresion.md](checklist-regresion.md).
 Fase 1 completada: tokens claro/oscuro con contraste AA verificado, componentes `sp-*`, sprite de iconos y núcleo JS (`dom`, `ui`, `io`, `format`, `geodesy`, `sheet`, `theme`, `icons`); catálogo vivo en [componentes.html](componentes.html).
 Fase 2 completada: shell con sidebar por categorías (colapsable; drawer en móvil), portada-catálogo con recientes, paleta `Ctrl K`, selector de tema, iframes persistentes por herramienta e iconos SVG.
+Fase 4 completada: Conversor UTM, TRAN-ALL y CEM migrados al núcleo compartido (hoja editable común, servicios INEGI separados de la vista, errores por fila, progreso visible). Probado en vivo: TRANINV y CEM WCS responden; la descarga del ZIP de TRANITRF está bloqueada por CORS desde localhost (comportamiento previo, sin cambios).
 
 ## Fases
 
 ### Fase 3 — Migración al núcleo JS compartido
 - Migrar las utilidades duplicadas de las 6 herramientas a `assets/js/core/*` (se hace junto con cada herramienta en las fases 4–6).
 - Reemplazar `innerHTML` con datos del usuario por `html```.
-
-### Fase 4 — Herramientas de formulario (menor riesgo)
-- **Conversor UTM**: datum colapsable en móvil, modos en segmented control, entradas antes en el recorrido.
-- **TRAN-ALL**: pasos 1-2-3 con el widget de progreso, tabla editable con `sp-table`, etiqueta en español, mensajes con `sp-notice`.
-- **CEM**: grilla del formulario de cartas con la acción alineada, resultados separados (consulta / estado / elevación / descargas).
-- Refactor JS de cada una sobre `core/`, separando lógica (cálculo, llamadas a INEGI) de la vista.
 
 ### Fase 5 — Herramientas de documentos/campo
 - **Notas de campo**: indicador de guardado con estados reales (guardado / error), galería con drop zone, diálogos con `sp-dialog`.

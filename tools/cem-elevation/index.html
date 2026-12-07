@@ -2,79 +2,123 @@
 <html lang="es-MX">
 <head>
   <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>CEM - Elevaciones INEGI | SHParro</title>
-  <link rel="stylesheet" href="../../css/shparro.css?v=20261125-menu-align">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Consulta de elevaciones CEM — SHParro</title>
+  <link rel="icon" href="../../assets/favicon.svg" type="image/svg+xml">
+  <script src="../../assets/js/boot.js"></script>
+  <link rel="stylesheet" href="../../assets/css/tokens.css">
+  <link rel="stylesheet" href="../../assets/css/base.css">
+  <link rel="stylesheet" href="../../assets/css/components.css">
+  <link rel="stylesheet" href="./cem-elevation.css">
   <script src="https://cdn.jsdelivr.net/npm/geotiff@2.1.3/dist-browser/geotiff.js" defer></script>
-  <script src="./app.js" defer></script>
+  <script type="module" src="./main.js"></script>
 </head>
-<body class="tool-cem">
-  <main>
-    <header>
-      <span class="eyebrow">INEGI / CARTOGRAFÍA / RELIEVE</span>
-      <h1>Consulta del CEM</h1>
-      <p>Elevación del terreno con datos oficiales de INEGI. Modelo nacional WCS y Modelos Digitales de Elevación por carta 1:10,000 a 5 m.</p>
+<body>
+  <main class="sp-page cem-page">
+    <header class="sp-page-header">
+      <div class="sp-page-header__text">
+        <span class="sp-eyebrow">INEGI / Relieve</span>
+        <h1>Consulta de elevaciones</h1>
+        <p class="sp-lead">Elevación del terreno con datos oficiales de INEGI: Continuo de Elevaciones Mexicano (CEM) por punto o por lote y Modelos Digitales de Elevación por carta 1:10,000.</p>
+      </div>
     </header>
 
-    <nav class="source-tabs" aria-label="Fuente de elevación">
-      <button class="active" type="button" data-source="carta">Cartas 1:10,000 · 5 m</button>
-      <button type="button" data-source="wcs">CEM nacional · WCS</button>
-      <button type="button" data-source="batch">Consulta masiva</button>
-    </nav>
+    <div class="sp-tabs" role="tablist" aria-label="Tipo de consulta" id="sourceTabs">
+      <button class="sp-tab" type="button" role="tab" id="tabChart" aria-controls="panelChart" aria-selected="true">
+        <svg class="sp-icon" aria-hidden="true"><use href="../../assets/icons.svg#i-map"/></svg>Cartas 1:10,000
+      </button>
+      <button class="sp-tab" type="button" role="tab" id="tabPoint" aria-controls="panelPoint">
+        <svg class="sp-icon" aria-hidden="true"><use href="../../assets/icons.svg#i-pin"/></svg>Consulta puntual
+      </button>
+      <button class="sp-tab" type="button" role="tab" id="tabBatch" aria-controls="panelBatch">
+        <svg class="sp-icon" aria-hidden="true"><use href="../../assets/icons.svg#i-table"/></svg>Consulta masiva
+      </button>
+    </div>
 
-    <section class="card" data-panel="carta">
-      <div class="section-heading"><div><span class="step-label">Paso 1</span><h2>Modelo Digital de Elevación por carta</h2></div></div>
-      <div class="form-grid">
-        <label>Clave de carta 1:10,000 <input id="chartCode" type="text" placeholder="Ej. F14A11"></label>
-        <label>Tipo de modelo
-          <select id="chartModel"><option value="S">Superficie (MDS)</option><option value="T">Terreno (MDT)</option></select>
-        </label>
-        <label>Resolución
-          <select id="chartResolution"><option value="5">5 m</option><option value="1.5">1.5 m</option></select>
-        </label>
-        <button class="primary-button" id="findChartDownloads" type="button">Buscar descarga</button>
+    <section class="sp-card" id="panelChart" role="tabpanel" aria-labelledby="tabChart">
+      <div class="sp-card__heading">
+        <h2 class="sp-card__title">Modelo Digital de Elevación por carta</h2>
+        <p class="sp-card__subtitle">Descarga MDE de 5 m o 1.5 m del catálogo oficial de cartas 1:10,000.</p>
       </div>
-      <div class="notice">La descarga de 5 m se obtiene del catálogo oficial de cartas 1:10,000. El código debe corresponder exactamente a la cartografía disponible.</div>
-      <div id="chartResult" class="result-list" hidden></div>
+      <form class="cem-form" id="chartForm" novalidate>
+        <label class="sp-field">Clave de carta
+          <input class="sp-input sp-input--mono" id="chartCode" placeholder="Ej. F14A11" autocomplete="off" autocapitalize="characters" spellcheck="false">
+        </label>
+        <label class="sp-field">Tipo de modelo
+          <select class="sp-select" id="chartModel"><option value="S">Superficie (MDS)</option><option value="T">Terreno (MDT)</option></select>
+        </label>
+        <label class="sp-field">Resolución
+          <select class="sp-select" id="chartResolution"><option value="5">5 m</option><option value="1.5">1.5 m</option></select>
+        </label>
+        <button class="sp-btn sp-btn--primary" type="submit" id="findChart">
+          <svg class="sp-icon" aria-hidden="true"><use href="../../assets/icons.svg#i-search"/></svg>Buscar descarga
+        </button>
+      </form>
+      <div class="sp-notice">
+        <svg class="sp-icon" aria-hidden="true"><use href="../../assets/icons.svg#i-info"/></svg>
+        <div class="sp-notice__body">La clave debe corresponder exactamente a una carta 1:10,000 disponible en el catálogo de INEGI.</div>
+      </div>
+      <div class="sp-status" id="chartStatus" role="status" aria-live="polite"></div>
+      <ul class="cem-downloads" id="chartResult" hidden></ul>
     </section>
 
-    <section class="card" data-panel="wcs" hidden>
-      <div class="section-heading"><div><span class="step-label">Paso 1</span><h2>Consulta puntual nacional</h2></div></div>
-      <div class="form-grid wcs-grid">
-        <label>Latitud WGS84 <input id="latitude" type="text" placeholder="19.432608"></label>
-        <label>Longitud WGS84 <input id="longitude" type="text" placeholder="-99.133209"></label>
-        <label>Resolución
-          <select id="wcsResolution"><option value="15">15 m</option><option value="30">30 m</option><option value="60">60 m</option><option value="90">90 m</option><option value="120">120 m</option></select>
-        </label>
-        <button class="primary-button" id="queryWcs" type="button">Consultar elevación</button>
+    <section class="sp-card" id="panelPoint" role="tabpanel" aria-labelledby="tabPoint" hidden>
+      <div class="sp-card__heading">
+        <h2 class="sp-card__title">Consulta puntual nacional</h2>
+        <p class="sp-card__subtitle">Coordenadas geográficas WGS84 en grados decimales, dentro del territorio nacional.</p>
       </div>
-      <div class="elevation-result" id="wcsResult" hidden></div>
-      <a id="downloadRaster" class="secondary-button" hidden target="_blank" rel="noopener">Descargar raster del área</a>
-      <div id="wcsStatus" class="status" role="status"></div>
+      <form class="cem-form" id="pointForm" novalidate>
+        <label class="sp-field">Latitud
+          <input class="sp-input sp-input--mono" id="latitude" inputmode="decimal" placeholder="19.432608" autocomplete="off">
+        </label>
+        <label class="sp-field">Longitud
+          <input class="sp-input sp-input--mono" id="longitude" inputmode="decimal" placeholder="-99.133209" autocomplete="off">
+        </label>
+        <label class="sp-field">Resolución
+          <select class="sp-select" id="pointResolution">
+            <option value="15">15 m</option><option value="30">30 m</option><option value="60">60 m</option><option value="90">90 m</option><option value="120">120 m</option>
+          </select>
+        </label>
+        <button class="sp-btn sp-btn--primary" type="submit" id="queryPoint">
+          <svg class="sp-icon" aria-hidden="true"><use href="../../assets/icons.svg#i-mountain"/></svg>Consultar elevación
+        </button>
+      </form>
+      <div class="sp-status" id="pointStatus" role="status" aria-live="polite"></div>
+      <div class="sp-result" id="pointResult" hidden></div>
     </section>
 
-    <section class="card" data-panel="batch" hidden>
-      <div class="section-heading">
-        <div><span class="step-label">Paso 2</span><h2>Consulta masiva</h2></div>
-        <div class="table-actions">
-          <button class="secondary-button" id="clearBatch" type="button">Limpiar</button>
-          <button id="queryBatch" type="button">Consultar hoja</button>
+    <section class="sp-card" id="panelBatch" role="tabpanel" aria-labelledby="tabBatch" hidden>
+      <div class="sp-card__header">
+        <div class="sp-card__heading">
+          <h2 class="sp-card__title">Consulta masiva</h2>
+          <p class="sp-card__subtitle">Pega desde Excel dos columnas: latitud y longitud en grados decimales.</p>
+        </div>
+        <div class="sp-toolbar">
+          <label class="sp-field cem-inline-field">Resolución
+            <select class="sp-select" id="batchResolution">
+              <option value="15">15 m</option><option value="30">30 m</option><option value="60">60 m</option><option value="90">90 m</option><option value="120">120 m</option>
+            </select>
+          </label>
+          <button class="sp-btn sp-btn--sm sp-btn--ghost" id="clearBatch" type="button">
+            <svg class="sp-icon" aria-hidden="true"><use href="../../assets/icons.svg#i-eraser"/></svg>Limpiar
+          </button>
         </div>
       </div>
-      <p class="table-help">Pegue desde Excel dos columnas: latitud, longitud. Se consulta el CEM nacional WCS.</p>
-      <div class="table-wrap">
-        <table>
-          <thead><tr><th>#</th><th>Latitud</th><th>Longitud</th><th>Elevación m</th></tr></thead>
-          <tbody id="batchRows">
-            <tr><td>1</td><td><input data-row="0" data-column="0"></td><td><input data-row="0" data-column="1"></td><td class="batch-elevation"></td></tr>
-          </tbody>
-        </table>
+      <div class="sp-table-wrap" style="--table-max-h: 440px"><table id="batchSheet" aria-label="Coordenadas a consultar"></table></div>
+      <div class="sp-card__footer">
+        <div class="sp-status" id="batchStatus" role="status" aria-live="polite"></div>
+        <div class="sp-toolbar sp-spacer">
+          <button class="sp-btn sp-btn--sm" id="copyBatch" type="button" disabled>
+            <svg class="sp-icon" aria-hidden="true"><use href="../../assets/icons.svg#i-copy"/></svg>Copiar
+          </button>
+          <button class="sp-btn sp-btn--sm" id="downloadCsv" type="button" disabled>
+            <svg class="sp-icon" aria-hidden="true"><use href="../../assets/icons.svg#i-download"/></svg>CSV
+          </button>
+          <button class="sp-btn sp-btn--primary" id="queryBatch" type="button">
+            <svg class="sp-icon" aria-hidden="true"><use href="../../assets/icons.svg#i-play"/></svg>Consultar hoja
+          </button>
+        </div>
       </div>
-      <div class="table-actions output-actions">
-        <button class="secondary-button" id="copyBatch" type="button">Copiar resultados</button>
-        <button class="secondary-button" id="downloadCsv" type="button">Descargar CSV</button>
-      </div>
-      <div id="batchStatus" class="status" role="status"></div>
     </section>
   </main>
 </body>

@@ -1,92 +1,128 @@
-<!doctype html>
-<html lang="es">
+﻿<!doctype html>
+<html lang="es-MX">
 <head>
   <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Transformación de coordenadas INEGI</title>
-  <link rel="stylesheet" href="../../css/shparro.css?v=20261125-menu-align">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Transformación de coordenadas INEGI — SHParro</title>
+  <link rel="icon" href="../../assets/favicon.svg" type="image/svg+xml">
+  <script src="../../assets/js/boot.js"></script>
+  <link rel="stylesheet" href="../../assets/css/tokens.css">
+  <link rel="stylesheet" href="../../assets/css/base.css">
+  <link rel="stylesheet" href="../../assets/css/components.css">
+  <link rel="stylesheet" href="./tran-all.css">
+  <script type="module" src="./main.js"></script>
 </head>
-<body class="tool-tran-all">
-  <main>
-    <header>
-      <h1>Transformación de coordenadas INEGI</h1>
-      <p>Capture o pegue coordenadas en la tabla, por filas o desde hojas tipo Excel. Las transformaciones utilizan las herramientas oficiales de INEGI.</p>
+<body>
+  <main class="sp-page tran-page">
+    <header class="sp-page-header">
+      <div class="sp-page-header__text">
+        <span class="sp-eyebrow">Geodesia / INEGI</span>
+        <h1>Transformación de coordenadas</h1>
+        <p class="sp-lead">Transforma coordenadas UTM entre NAD27, ITRF92 y ITRF2008 con los servicios oficiales TRANINV y TRANITRF de INEGI.</p>
+      </div>
     </header>
 
-    <nav class="workflow-progress" aria-label="Progreso de transformación">
-      <span class="active"><b>1</b> Configuración</span>
-      <span><b>2</b> Coordenadas</span>
-      <span><b>3</b> Resultados</span>
-    </nav>
+    <ol class="sp-steps" aria-label="Progreso">
+      <li class="sp-step" data-step="config"><span class="sp-step__num">1</span>Configuración</li>
+      <li class="sp-step" data-step="points"><span class="sp-step__num">2</span>Coordenadas</li>
+      <li class="sp-step" data-step="results"><span class="sp-step__num">3</span>Resultados</li>
+    </ol>
 
-    <section class="card workflow-card" id="configurationSection">
-      <div class="section-heading">
-        <div>
-          <span class="step-label">Paso 1</span>
-          <h2>Configuración de transformación</h2>
-        </div>
+    <section class="sp-card" aria-labelledby="configTitle">
+      <div class="sp-card__heading">
+        <span class="sp-eyebrow">Paso 1</span>
+        <h2 class="sp-card__title" id="configTitle">Configuración</h2>
       </div>
-      <div class="grid controls">
-        <label>Marco de origen
-          <select id="sourceFrame"><option value="">Seleccione...</option><option value="nad27">NAD27</option><option value="itrf92">ITRF92, época 1988.0</option><option value="itrf2008">ITRF2008, época 2010.0</option></select>
+      <div class="sp-grid" style="--sp-min: 140px" id="configFields">
+        <label class="sp-field">Marco de origen
+          <select class="sp-select" id="sourceFrame" required>
+            <option value="">Seleccione…</option>
+            <option value="nad27">NAD27</option><option value="itrf92">ITRF92, época 1988.0</option><option value="itrf2008">ITRF2008, época 2010.0</option>
+          </select>
         </label>
-        <label>Marco de destino
-          <select id="targetFrame"><option value="">Seleccione...</option><option value="nad27">NAD27</option><option value="itrf92">ITRF92, época 1988.0</option><option value="itrf2008">ITRF2008, época 2010.0</option></select>
+        <label class="sp-field">Marco de destino
+          <select class="sp-select" id="targetFrame" required>
+            <option value="">Seleccione…</option>
+            <option value="nad27">NAD27</option><option value="itrf92">ITRF92, época 1988.0</option><option value="itrf2008">ITRF2008, época 2010.0</option>
+          </select>
         </label>
-        <label>Zona UTM
-          <select id="zone"><option value="">Seleccione...</option><option value="11">11</option><option value="12">12</option><option value="13">13</option><option value="14">14</option><option value="15">15</option><option value="16">16</option></select>
+        <label class="sp-field">Zona UTM
+          <select class="sp-select" id="zone" required>
+            <option value="">Seleccione…</option>
+            <option value="11">11</option><option value="12">12</option><option value="13">13</option>
+            <option value="14">14</option><option value="15">15</option><option value="16">16</option>
+          </select>
         </label>
-        <label>Tipo de Z
-          <select id="zType"><option value="">Seleccione...</option><option value="unconfirmed">Sin confirmar</option><option value="ellipsoidal">Altura elipsoidal</option><option value="orthometric">Elevación ortométrica</option></select>
+        <label class="sp-field">Tipo de Z
+          <select class="sp-select" id="zType" required>
+            <option value="">Seleccione…</option>
+            <option value="unconfirmed">Sin confirmar</option><option value="ellipsoidal">Altura elipsoidal</option><option value="orthometric">Elevación ortométrica</option>
+          </select>
         </label>
       </div>
-      <div class="primary-action">
-        <span>Continúe cuando haya puntos válidos.</span>
-        <button id="transform" class="primary-button" disabled>Transformar coordenadas</button>
-      </div>
-      <div id="processing" role="status" hidden>Procesando…</div>
+      <div id="routeNotice" aria-live="polite"></div>
     </section>
 
-    <section class="card workflow-card">
-      <div class="section-heading">
-        <div>
-          <span class="step-label">Paso 2</span>
-          <h2>Datos de entrada</h2>
+    <section class="sp-card" aria-labelledby="pointsTitle">
+      <div class="sp-card__header">
+        <div class="sp-card__heading">
+          <span class="sp-eyebrow">Paso 2</span>
+          <h2 class="sp-card__title" id="pointsTitle">Datos de entrada</h2>
+          <p class="sp-card__subtitle">Pega desde Excel las columnas ID, Este, Norte y Z. Navega con Tab, Enter o las flechas.</p>
         </div>
-        <div class="table-actions">
-          <button type="button" class="tool-button secondary-button" id="swapCoordinates" title="Intercambiar los valores de Este y Norte en todas las filas">Intercambiar Este/Norte</button>
-          <button type="button" class="tool-button" id="addPoint">+ Agregar fila</button>
-          <button type="button" class="tool-button secondary-button" id="clearPoints">Limpiar</button>
-        </div>
-      </div>
-      <p class="table-help">Pegue desde Excel usando columnas: ID, Este, Norte, Z. Navegue con Tab o las flechas.</p>
-      <div class="table-wrap">
-        <table class="spreadsheet" aria-label="Tabla editable de coordenadas"><thead><tr><th class="row-number">#</th><th>ID</th><th>Este</th><th>Norte</th><th>Z</th><th class="row-action"></th></tr></thead><tbody id="sourceRows"></tbody></table>
-      </div>
-    </section>
-
-    <section class="card workflow-card">
-      <div class="section-heading">
-        <div>
-          <span class="step-label">Paso 3</span>
-          <h2>Resultados</h2>
-        </div>
-        <div class="table-actions">
-          <button type="button" class="tool-button secondary-button" id="copyResults">Copiar para Excel</button>
-          <button type="button" class="tool-button" id="generateReport" disabled>Generar reporte</button>
+        <div class="sp-toolbar">
+          <button class="sp-btn sp-btn--sm" id="addPoint" type="button">
+            <svg class="sp-icon" aria-hidden="true"><use href="../../assets/icons.svg#i-plus"/></svg>Agregar fila
+          </button>
+          <button class="sp-btn sp-btn--sm" id="swapCoordinates" type="button" title="Intercambia Este y Norte en todas las filas">
+            <svg class="sp-icon" aria-hidden="true"><use href="../../assets/icons.svg#i-swap"/></svg>Intercambiar Este/Norte
+          </button>
+          <button class="sp-btn sp-btn--sm sp-btn--ghost" id="clearPoints" type="button">
+            <svg class="sp-icon" aria-hidden="true"><use href="../../assets/icons.svg#i-eraser"/></svg>Limpiar
+          </button>
         </div>
       </div>
-      <div class="table-wrap">
-        <table><thead><tr><th>ID</th><th>Este origen</th><th>Norte origen</th><th>Z original</th><th>Este destino</th><th>Norte destino</th><th>Altura destino</th><th>Estado</th><th>Advertencia/error</th></tr></thead><tbody id="resultRows"></tbody></table>
+      <div class="sp-table-wrap" style="--table-max-h: 460px"><table id="pointsSheet" aria-label="Tabla editable de coordenadas"></table></div>
+      <div class="sp-card__footer">
+        <div class="sp-status" id="pointsStatus" role="status" aria-live="polite"></div>
+        <button class="sp-btn sp-btn--primary sp-btn--lg sp-spacer" id="transform" type="button" disabled>
+          <svg class="sp-icon" aria-hidden="true"><use href="../../assets/icons.svg#i-play"/></svg>Transformar coordenadas
+        </button>
       </div>
     </section>
 
-    <section class="card" id="messages">
-      <h2>Mensajes</h2>
-      <div id="messageList">Sin mensajes.</div>
+    <section class="sp-card" aria-labelledby="resultsTitle" id="resultsCard">
+      <div class="sp-card__header">
+        <div class="sp-card__heading">
+          <span class="sp-eyebrow">Paso 3</span>
+          <h2 class="sp-card__title" id="resultsTitle">Resultados</h2>
+        </div>
+        <div class="sp-toolbar">
+          <button class="sp-btn sp-btn--sm" id="copyResults" type="button" disabled>
+            <svg class="sp-icon" aria-hidden="true"><use href="../../assets/icons.svg#i-copy"/></svg>Copiar para Excel
+          </button>
+          <button class="sp-btn sp-btn--sm" id="generateReport" type="button" disabled>
+            <svg class="sp-icon" aria-hidden="true"><use href="../../assets/icons.svg#i-file-text"/></svg>Generar reporte
+          </button>
+        </div>
+      </div>
+      <div class="sp-status" id="progress" role="status" aria-live="polite"></div>
+      <div class="sp-table-wrap">
+        <table class="sp-table" id="resultsTable">
+          <thead>
+            <tr>
+              <th>ID</th><th class="is-num">Este origen</th><th class="is-num">Norte origen</th><th class="is-num">Z original</th>
+              <th class="is-num">Este destino</th><th class="is-num">Norte destino</th><th class="is-num">Altura destino</th>
+              <th>Estado</th><th>Observaciones</th>
+            </tr>
+          </thead>
+          <tbody id="resultRows">
+            <tr class="sp-table__empty"><td colspan="9">Los resultados aparecerán aquí después de transformar.</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <div class="sp-stack" style="--sp-gap: 8px" id="messages" aria-live="polite"></div>
     </section>
-
   </main>
-  <script src="./app.js"></script>
 </body>
 </html>

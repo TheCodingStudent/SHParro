@@ -1,0 +1,48 @@
+/* Conversor UTM: layout only. Components come from assets/css/components.css. */
+
+.utm-layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 300px;
+  grid-template-areas: "main datum";
+  gap: var(--sp-5);
+  align-items: start;
+}
+.utm-main { grid-area: main; }
+.utm-datum { grid-area: datum; position: sticky; top: var(--sp-5); }
+
+.utm-datum__details > summary { color: var(--text-2); font-size: var(--fs-sm); font-weight: 600; }
+.utm-datum__body { display: grid; gap: var(--sp-3); padding-top: var(--sp-3); }
+.utm-datum__body strong { font-size: var(--fs-md); }
+.utm-datum__body p { color: var(--text-2); font-size: var(--fs-sm); }
+
+.utm-settings { gap: var(--sp-3); }
+.utm-mode { max-width: 460px; }
+
+.utm-single .sp-btn { align-self: end; }
+.utm-single .sp-input { font-size: var(--fs-md); }
+
+.utm-row-error { display: block; min-width: 220px; color: var(--danger); font-family: var(--font-sans); font-size: var(--fs-xs); text-align: left; white-space: normal; }
+
+/* Section tabs only exist on mobile; on wider screens both panels are visible. */
+.utm-sections { display: none; }
+
+@media (max-width: 960px) {
+  .utm-layout { grid-template-columns: minmax(0, 1fr); grid-template-areas: "datum" "main"; }
+  .utm-datum { position: static; }
+}
+
+@media (max-width: 760px) {
+  .utm-sections { display: flex; }
+  .utm-mode { max-width: none; }
+  .utm-mode .sp-tab { padding: 0 var(--sp-2); font-size: var(--fs-xs); }
+  .utm-datum { gap: var(--sp-3); }
+}
+
+@media (min-width: 761px) {
+  .utm-page .utm-panel[hidden] { display: grid !important; }
+}
+
+@media (max-width: 760px) {
+  #singlePanel > .sp-card__heading, #batchTitle { display: none; }
+  .utm-single .sp-btn { grid-column: 1 / -1; }
+}

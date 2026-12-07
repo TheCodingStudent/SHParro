@@ -1,0 +1,12 @@
+/* TRAN-ALL: layout only. Components come from assets/css/components.css. */
+
+.tran-page #resultsTable { min-width: 980px; }
+.tran-page #resultsTable td.is-wrap { min-width: 240px; color: var(--text-2); font-size: var(--fs-xs); }
+.tran-page #pointsSheet { min-width: 520px; }
+.tran-page #pointsSheet .sp-sheet-input { min-width: 12ch; }
+.tran-page #pointsSheet td:nth-child(2) .sp-sheet-input { min-width: 8ch; }
+#resultsCard { scroll-margin-top: var(--sp-4); }
+
+@media (max-width: 760px) {
+  .tran-page .sp-card__footer .sp-btn--lg { width: 100%; }
+}

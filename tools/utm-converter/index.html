@@ -1,120 +1,141 @@
-<!doctype html>
+﻿<!doctype html>
 <html lang="es-MX">
 <head>
   <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Conversor UTM - SHParro</title>
-  <link rel="stylesheet" href="../../css/shparro.css?v=20261125-menu-align">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Conversor UTM — SHParro</title>
+  <link rel="icon" href="../../assets/favicon.svg" type="image/svg+xml">
+  <script src="../../assets/js/boot.js"></script>
+  <link rel="stylesheet" href="../../assets/css/tokens.css">
+  <link rel="stylesheet" href="../../assets/css/base.css">
+  <link rel="stylesheet" href="../../assets/css/components.css">
+  <link rel="stylesheet" href="./utm-converter.css">
+  <script type="module" src="./main.js"></script>
 </head>
-<body class="tool-utilities">
-  <div class="utility-layout">
-  <main>
-    <header>
-      <span class="eyebrow">GEODESIA / UTILIDADES / WGS84</span>
-      <h1>Conversor UTM</h1>
-      <p>Convierta coordenadas UTM a geográficas y viceversa con precisión de seis decimales.</p>
+<body>
+  <main class="sp-page utm-page">
+    <header class="sp-page-header">
+      <div class="sp-page-header__text">
+        <span class="sp-eyebrow">Geodesia / Utilidades</span>
+        <h1>Conversor UTM</h1>
+        <p class="sp-lead">Convierte coordenadas UTM a geográficas y viceversa con seis decimales, punto por punto o pegando una hoja desde Excel.</p>
+      </div>
     </header>
 
-    <nav class="mode-tabs" aria-label="Tipo de conversión">
-      <button class="active" type="button" data-mode="utm-geographic">UTM a geográficas</button>
-      <button type="button" data-mode="geographic-utm">Geográficas a UTM</button>
-    </nav>
+    <div class="utm-layout">
+      <aside class="sp-card utm-datum" aria-labelledby="datumTitle">
+        <div class="sp-card__heading">
+          <span class="sp-eyebrow">Marco de referencia</span>
+          <h2 class="sp-card__title" id="datumTitle">Datum de origen</h2>
+        </div>
+        <label class="sp-field">Datum
+          <select class="sp-select" id="sourceDatum">
+            <option value="wgs84">WGS84</option>
+            <option value="nad27">NAD27</option>
+            <option value="itrf92">ITRF92</option>
+            <option value="itrf2008">ITRF2008</option>
+            <option value="itrf2014">ITRF2014</option>
+          </select>
+        </label>
+        <details class="sp-disclosure utm-datum__details" id="datumDetails" open>
+          <summary>
+            <svg class="sp-icon sp-disclosure__chevron" aria-hidden="true"><use href="../../assets/icons.svg#i-chevron-right"/></svg>
+            <span>Parámetros del elipsoide</span>
+          </summary>
+          <div class="utm-datum__body" id="datumSummary" aria-live="polite"></div>
+        </details>
+      </aside>
 
-    <div class="mobile-converter-card">
-    <nav class="mobile-tool-tabs" aria-label="Sección del conversor">
-      <button class="active" type="button" data-mobile-panel="single">Coordenadas individuales</button>
-      <button type="button" data-mobile-panel="batch">Hoja de coordenadas</button>
-    </nav>
+      <div class="sp-stack utm-main">
+        <section class="sp-card sp-card--muted utm-settings" aria-label="Parámetros de conversión">
+          <div class="sp-tabs sp-tabs--fill utm-mode" role="group" aria-label="Tipo de conversión">
+            <button class="sp-tab" type="button" data-mode="utm-geographic" aria-pressed="true">UTM → Geográficas</button>
+            <button class="sp-tab" type="button" data-mode="geographic-utm" aria-pressed="false">Geográficas → UTM</button>
+          </div>
+          <div class="sp-grid" style="--sp-min: 140px">
+            <label class="sp-field">Zona UTM
+              <select class="sp-select" id="zone">
+                <option value="auto" data-geo-only>Automática por longitud</option>
+                <option value="11">11</option><option value="12">12</option><option value="13">13</option>
+                <option value="14" selected>14</option><option value="15">15</option><option value="16">16</option>
+              </select>
+            </label>
+            <label class="sp-field" data-mode-only="utm-geographic">Hemisferio
+              <select class="sp-select" id="hemisphere"><option value="N">Norte</option><option value="S">Sur</option></select>
+            </label>
+            <label class="sp-field" data-mode-only="geographic-utm" hidden>Formato de entrada
+              <select class="sp-select" id="geoFormat">
+                <option value="dd">Grados decimales (DD)</option>
+                <option value="dms">Grados, minutos, segundos (DMS)</option>
+                <option value="dmm">Grados, minutos decimales (DMM)</option>
+              </select>
+            </label>
+          </div>
+        </section>
 
-    <section class="card mobile-tool-panel is-mobile-active" data-mobile-panel-content="single">
-      <div class="section-heading">
-        <div>
-          <h2>Coordenadas individuales</h2>
+        <div class="sp-tabs sp-tabs--fill utm-sections" role="tablist" aria-label="Sección del conversor">
+          <button class="sp-tab" type="button" role="tab" aria-selected="true" aria-controls="singlePanel" id="singleTab">Coordenada individual</button>
+          <button class="sp-tab" type="button" role="tab" aria-controls="batchPanel" id="batchTab">Hoja de coordenadas</button>
         </div>
-      </div>
 
-      <div class="coordinate-input-grid">
-        <div class="utm-fields coordinate-fields" id="utmInputFields">
-          <label>Este <input id="singleEasting" type="text" inputmode="decimal" placeholder="500000"></label>
-          <label>Norte <input id="singleNorthing" type="text" inputmode="decimal" placeholder="2300000"></label>
-        </div>
-        <div class="geographic-fields coordinate-fields" id="geographicInputFields" hidden>
-          <label>Formato
-            <select id="geoFormat">
-              <option value="dd">Grados decimales (DD)</option>
-              <option value="dms">Grados-minutos-segundos (DMS)</option>
-              <option value="dmm">Grados-minutos decimales (DMM)</option>
-            </select>
-          </label>
-          <label>Latitud <input id="latitude" type="text" placeholder="20.674000"></label>
-          <label>Longitud <input id="longitude" type="text" placeholder="-103.343000"></label>
-        </div>
-        <div class="utm-settings-stack">
-          <label>Zona UTM
-            <select id="zone">
-              <option value="">Seleccione</option>
-              <option value="11">11</option><option value="12">12</option><option value="13">13</option>
-              <option value="14">14</option><option value="15">15</option><option value="16">16</option>
-            </select>
-          </label>
-          <label>Hemisferio
-            <select id="hemisphere"><option value="N">Norte</option><option value="S">Sur</option></select>
-          </label>
-          <button class="primary-button" id="convertSingle" type="button">Convertir</button>
-        </div>
-      </div>
-      <div class="result-panel" id="singleResult" hidden></div>
-    </section>
+        <section class="sp-card utm-panel" id="singlePanel" role="tabpanel" aria-labelledby="singleTitle">
+          <div class="sp-card__heading">
+            <h2 class="sp-card__title" id="singleTitle">Coordenada individual</h2>
+          </div>
+          <form class="sp-grid utm-single" id="singleForm" style="--sp-min: 140px" novalidate>
+            <label class="sp-field" data-mode-only="utm-geographic">Este (m)
+              <input class="sp-input sp-input--mono" id="singleEasting" inputmode="decimal" placeholder="500000" autocomplete="off">
+            </label>
+            <label class="sp-field" data-mode-only="utm-geographic">Norte (m)
+              <input class="sp-input sp-input--mono" id="singleNorthing" inputmode="decimal" placeholder="2300000" autocomplete="off">
+            </label>
+            <label class="sp-field" data-mode-only="geographic-utm" hidden>Latitud
+              <input class="sp-input sp-input--mono" id="latitude" placeholder="20.674000" autocomplete="off">
+            </label>
+            <label class="sp-field" data-mode-only="geographic-utm" hidden>Longitud
+              <input class="sp-input sp-input--mono" id="longitude" placeholder="-103.343000" autocomplete="off">
+            </label>
+            <button class="sp-btn sp-btn--primary" type="submit">
+              <svg class="sp-icon" aria-hidden="true"><use href="../../assets/icons.svg#i-swap"/></svg>Convertir
+            </button>
+          </form>
+          <div class="sp-status" id="singleStatus" role="status" aria-live="polite"></div>
+          <div class="sp-result" id="singleResult" hidden></div>
+        </section>
 
-    <section class="card mobile-tool-panel" data-mobile-panel-content="batch">
-      <div class="section-heading">
-        <div>
-          <h2>Hoja de coordenadas</h2>
-        </div>
-        <div class="table-actions">
-          <button class="secondary-button" id="swapCoordinates" type="button">Intercambiar Este/Norte</button>
-          <button id="convertBatch" type="button">Convertir hoja</button>
-          <button class="secondary-button" id="clearSheet" type="button">Limpiar</button>
-        </div>
+        <section class="sp-card utm-panel" id="batchPanel" role="tabpanel" aria-labelledby="batchTitle">
+          <div class="sp-card__header">
+            <div class="sp-card__heading">
+              <h2 class="sp-card__title" id="batchTitle">Hoja de coordenadas</h2>
+              <p class="sp-card__subtitle" id="batchHelp">Pega desde Excel dos columnas: Este y Norte.</p>
+            </div>
+            <div class="sp-toolbar">
+              <button class="sp-btn sp-btn--sm" id="swapColumns" type="button">
+                <svg class="sp-icon" aria-hidden="true"><use href="../../assets/icons.svg#i-swap"/></svg>Intercambiar columnas
+              </button>
+              <button class="sp-btn sp-btn--sm sp-btn--ghost" id="clearSheet" type="button">
+                <svg class="sp-icon" aria-hidden="true"><use href="../../assets/icons.svg#i-eraser"/></svg>Limpiar
+              </button>
+            </div>
+          </div>
+          <div class="sp-table-wrap" style="--table-max-h: 420px"><table id="sheet" aria-label="Hoja de coordenadas"></table></div>
+          <div class="sp-card__footer">
+            <div class="sp-status" id="batchStatus" role="status" aria-live="polite"></div>
+            <div class="sp-toolbar sp-spacer">
+              <button class="sp-btn sp-btn--sm" id="copyResults" type="button" disabled>
+                <svg class="sp-icon" aria-hidden="true"><use href="../../assets/icons.svg#i-copy"/></svg>Copiar
+              </button>
+              <button class="sp-btn sp-btn--sm" id="downloadCsv" type="button" disabled>
+                <svg class="sp-icon" aria-hidden="true"><use href="../../assets/icons.svg#i-download"/></svg>CSV
+              </button>
+              <button class="sp-btn sp-btn--primary" id="convertBatch" type="button">
+                <svg class="sp-icon" aria-hidden="true"><use href="../../assets/icons.svg#i-play"/></svg>Convertir hoja
+              </button>
+            </div>
+          </div>
+        </section>
       </div>
-      <p class="table-help">Pegue desde Excel. Las columnas deben seguir el formato del modo de conversión seleccionado.</p>
-      <div class="table-wrap spreadsheet-wrap">
-        <table class="spreadsheet">
-          <thead id="sheetHeader"></thead>
-          <tbody id="sheetRows"></tbody>
-        </table>
-      </div>
-      <div class="table-actions output-actions">
-        <button class="secondary-button" id="copyResults" type="button" disabled>Copiar resultados</button>
-        <button class="secondary-button" id="downloadCsv" type="button" disabled>Descargar CSV</button>
-      </div>
-      <div class="table-wrap" id="batchResultWrap" hidden>
-        <table>
-          <thead id="resultHeader"></thead>
-          <tbody id="resultRows"></tbody>
-        </table>
-      </div>
-      <div id="messages" role="status" aria-live="polite"></div>
-    </section>
     </div>
   </main>
-  <aside class="datum-sidebar">
-    <div class="datum-sidebar-header">
-      <span class="step-label">Marco de referencia</span>
-      <h2>Datum de origen</h2>
-    </div>
-    <label class="datum-select-label" for="sourceDatum">Datum
-      <select id="sourceDatum">
-        <option value="wgs84">WGS84</option>
-        <option value="nad27">NAD27</option>
-        <option value="itrf92">ITRF92</option>
-        <option value="itrf2008">ITRF2008</option>
-        <option value="itrf2014">ITRF2014</option>
-      </select>
-    </label>
-    <div class="datum-summary" id="datumSummary" aria-live="polite"></div>
-  </aside>
-  </div>
-  <script src="./app.js?v=step2-sidebar-5"></script>
 </body>
 </html>

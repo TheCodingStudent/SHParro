@@ -1,4 +1,4 @@
-/*
+﻿/*
  * SHParro component library. The sp-* classes are the public API for markup.
  * Catalog with live examples: docs/componentes.html.
  */
@@ -562,5 +562,7 @@ input[type="checkbox"], input[type="radio"], input[type="range"], progress { acc
   .sp-page { gap: var(--sp-4); padding: var(--sp-5) var(--sp-4) var(--sp-10); }
   html[data-embedded] .sp-page { padding-top: var(--sp-4); }
   .sp-card { padding: var(--sp-4); }
+  .sp-step { gap: 6px; padding-right: 10px; font-size: var(--fs-xs); }
+  .sp-step__num { width: 22px; height: 22px; }
   .sp-toast-region { right: var(--sp-4); bottom: calc(var(--sp-4) + env(safe-area-inset-bottom)); }
 }
