@@ -1,0 +1,126 @@
+<!doctype html>
+<html lang="es-MX">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Visor de escrituras RPP — SHParro</title>
+  <link rel="icon" href="../../assets/favicon.svg" type="image/svg+xml">
+  <script src="../../assets/js/boot.js"></script>
+  <link rel="stylesheet" href="../../assets/css/tokens.css">
+  <link rel="stylesheet" href="../../assets/css/base.css">
+  <link rel="stylesheet" href="../../assets/css/components.css">
+  <link rel="stylesheet" href="./rpp.css">
+  <script type="module" src="./main.js"></script>
+</head>
+<body>
+  <main class="sp-page rpp-page">
+    <header class="sp-page-header">
+      <div class="sp-page-header__text">
+        <span class="sp-eyebrow">Registro Público de la Propiedad · Chihuahua</span>
+        <h1>Visor de escrituras</h1>
+        <p class="sp-lead">Consulta un predio por folio real y revisa o descarga su agregado e inscripción desde el RPP de Chihuahua.</p>
+      </div>
+    </header>
+
+    <!-- Requiere JARVIS -->
+    <div class="sp-notice sp-notice--warning" id="hubNotice" hidden>
+      <svg class="sp-icon" aria-hidden="true"><use href="../../assets/icons.svg#i-alert"/></svg>
+      <div class="sp-notice__body">
+        <strong class="sp-notice__title">Esta herramienta necesita JARVIS</strong>
+        <span>El servicio del RPP exige sesión con cookies, así que las consultas pasan por el servidor de JARVIS. Abre SHParro desde JARVIS para usarla.</span>
+      </div>
+    </div>
+
+    <!-- Sin sesión -->
+    <section class="sp-card rpp-login" id="loginCard" hidden>
+      <div class="sp-card__heading">
+        <h2 class="sp-card__title">Iniciar sesión en el RPP</h2>
+        <p class="sp-card__subtitle">Usa tus credenciales del sistema de consulta del RPP. No se guardan: JARVIS solo conserva la sesión mientras trabajas.</p>
+      </div>
+      <form class="rpp-form" id="loginForm" novalidate>
+        <label class="sp-field">Usuario
+          <input class="sp-input" id="usuario" autocomplete="username" autocapitalize="characters" spellcheck="false" required>
+        </label>
+        <label class="sp-field">Contraseña
+          <input class="sp-input" id="password" type="password" autocomplete="current-password" required>
+        </label>
+        <button class="sp-btn sp-btn--primary" type="submit" id="loginBtn">
+          <svg class="sp-icon" aria-hidden="true"><use href="../../assets/icons.svg#i-locate"/></svg>Conectar
+        </button>
+      </form>
+      <div class="sp-status" id="loginStatus" role="status" aria-live="polite"></div>
+    </section>
+
+    <!-- Con sesión -->
+    <section id="workspace" hidden>
+      <section class="sp-card">
+        <div class="sp-card__header">
+          <div class="sp-card__heading">
+            <h2 class="sp-card__title">Buscar por folio real</h2>
+            <p class="sp-card__subtitle">Escribe el folio real del predio para ver sus datos registrales.</p>
+          </div>
+          <button class="sp-btn sp-btn--ghost sp-btn--sm" id="logoutBtn" type="button">
+            <svg class="sp-icon" aria-hidden="true"><use href="../../assets/icons.svg#i-x"/></svg>Cerrar sesión
+          </button>
+        </div>
+        <form class="rpp-form rpp-form--search" id="searchForm" novalidate>
+          <label class="sp-field">Folio real
+            <input class="sp-input sp-input--mono" id="folio" inputmode="numeric" pattern="[0-9]+" placeholder="Ej. 1370356" autocomplete="off" required>
+          </label>
+          <button class="sp-btn sp-btn--primary" type="submit" id="searchBtn">
+            <svg class="sp-icon" aria-hidden="true"><use href="../../assets/icons.svg#i-search"/></svg>Buscar
+          </button>
+        </form>
+        <div class="sp-status" id="searchStatus" role="status" aria-live="polite"></div>
+      </section>
+
+      <section class="sp-card rpp-result" id="resultCard" hidden>
+        <div class="sp-card__header">
+          <div class="sp-card__heading">
+            <h2 class="sp-card__title">Datos del inmueble</h2>
+            <p class="sp-card__subtitle" id="resultSubtitle"></p>
+          </div>
+          <span class="sp-badge sp-badge--accent" id="folioBadge"></span>
+        </div>
+        <dl class="sp-kv rpp-kv" id="propertyData"></dl>
+        <details class="sp-disclosure rpp-raw">
+          <summary><svg class="sp-icon sp-disclosure__chevron" aria-hidden="true"><use href="../../assets/icons.svg#i-chevron-right"/></svg><span>Ver todos los campos</span></summary>
+          <dl class="sp-kv rpp-kv" id="propertyRaw"></dl>
+        </details>
+        <div class="sp-card__footer">
+          <div class="sp-status" id="docStatus" role="status" aria-live="polite"></div>
+          <div class="sp-toolbar sp-spacer">
+            <button class="sp-btn" id="viewAgregado" type="button">
+              <svg class="sp-icon" aria-hidden="true"><use href="../../assets/icons.svg#i-file-text"/></svg>Ver agregado
+            </button>
+            <button class="sp-btn" id="viewInscripcion" type="button">
+              <svg class="sp-icon" aria-hidden="true"><use href="../../assets/icons.svg#i-file-text"/></svg>Ver inscripción
+            </button>
+          </div>
+        </div>
+      </section>
+
+      <section class="sp-card sp-card--flush rpp-viewer" id="viewerCard" hidden aria-label="Documento">
+        <div class="rpp-viewer__bar">
+          <span class="rpp-viewer__title" id="viewerTitle"></span>
+          <div class="rpp-viewer__nav">
+            <button class="sp-btn sp-btn--ghost sp-btn--icon sp-btn--sm" id="prevPage" type="button" aria-label="Página anterior"><svg class="sp-icon" aria-hidden="true"><use href="../../assets/icons.svg#i-chevron-left"/></svg></button>
+            <span class="rpp-viewer__pages mono" id="pageIndicator">—</span>
+            <button class="sp-btn sp-btn--ghost sp-btn--icon sp-btn--sm" id="nextPage" type="button" aria-label="Página siguiente"><svg class="sp-icon" aria-hidden="true"><use href="../../assets/icons.svg#i-chevron-right"/></svg></button>
+          </div>
+          <div class="rpp-viewer__nav">
+            <button class="sp-btn sp-btn--ghost sp-btn--icon sp-btn--sm" id="zoomOut" type="button" aria-label="Alejar"><svg class="sp-icon" aria-hidden="true"><use href="../../assets/icons.svg#i-zoom-out"/></svg></button>
+            <button class="sp-btn sp-btn--ghost sp-btn--icon sp-btn--sm" id="zoomIn" type="button" aria-label="Acercar"><svg class="sp-icon" aria-hidden="true"><use href="../../assets/icons.svg#i-zoom-in"/></svg></button>
+            <button class="sp-btn sp-btn--sm" id="downloadPdf" type="button"><svg class="sp-icon" aria-hidden="true"><use href="../../assets/icons.svg#i-download"/></svg>Descargar</button>
+            <button class="sp-btn sp-btn--ghost sp-btn--icon sp-btn--sm" id="closeViewer" type="button" aria-label="Cerrar documento"><svg class="sp-icon" aria-hidden="true"><use href="../../assets/icons.svg#i-x"/></svg></button>
+          </div>
+        </div>
+        <div class="rpp-viewer__stage" id="viewerStage">
+          <div class="sp-status" id="viewerStatus" role="status" aria-live="polite"></div>
+          <canvas id="pdfCanvas" hidden></canvas>
+        </div>
+      </section>
+    </section>
+  </main>
+</body>
+</html>

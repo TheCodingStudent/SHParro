@@ -1,0 +1,53 @@
+/*
+ * Visor de escrituras del RPP. Solo layout; color, tipografía y formas vienen de tokens.css.
+ */
+
+.rpp-page { display: grid; gap: var(--sp-4); }
+
+/* Formularios */
+.rpp-form { display: grid; gap: var(--sp-3); align-items: end; }
+.rpp-form .sp-btn { justify-self: start; }
+@media (min-width: 560px) {
+  .rpp-login .rpp-form { grid-template-columns: 1fr 1fr auto; }
+}
+.rpp-form--search { grid-template-columns: 1fr auto; }
+
+/* Datos del inmueble: texto legible, no monoespaciado como las coordenadas */
+.rpp-kv { grid-template-columns: minmax(130px, auto) 1fr; gap: var(--sp-2) var(--sp-4); }
+.rpp-kv dd { font-family: var(--font-sans); font-size: var(--fs-sm); text-align: left; }
+.rpp-raw { margin-top: var(--sp-1); }
+.rpp-raw .rpp-kv { margin-top: var(--sp-2); max-height: 320px; overflow: auto; }
+
+/* Visor de PDF */
+.rpp-viewer { display: grid; }
+.rpp-viewer__bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--sp-2) var(--sp-3);
+  padding: var(--sp-2) var(--sp-3);
+  border-bottom: 1px solid var(--border);
+  background: var(--surface-2);
+}
+.rpp-viewer__title { flex: 1; min-width: 140px; font-size: var(--fs-sm); font-weight: 650; }
+.rpp-viewer__nav { display: flex; align-items: center; gap: var(--sp-1); }
+.rpp-viewer__pages { min-width: 56px; text-align: center; color: var(--text-2); font-size: var(--fs-xs); }
+.rpp-viewer__stage {
+  display: grid;
+  place-items: center;
+  max-height: 72vh;
+  padding: var(--sp-4);
+  overflow: auto;
+  background: var(--surface-3);
+}
+#pdfCanvas {
+  max-width: 100%;
+  border-radius: var(--r-sm);
+  box-shadow: var(--shadow-md);
+  background: #fff;
+}
+
+@media (max-width: 560px) {
+  .rpp-viewer__title { width: 100%; flex-basis: 100%; }
+  .rpp-viewer__stage { max-height: 64vh; padding: var(--sp-2); }
+}

@@ -1,6 +1,6 @@
 # Plan: visor de escrituras del RPP de Chihuahua en SHParro
 
-Fecha: 2026-12-07 · Estado: **planeado**, sin fases ejecutadas.
+Fecha: 2026-12-07 · Estado: **en curso**. Fases 1 y 2 hechas; falta verificación en vivo (RPP migrando).
 
 Herramienta de SHParro para consultar un predio en el Registro Público de la Propiedad de Chihuahua por folio real, ver sus datos y ver/descargar sus escrituras (PDF del agregado y de la inscripción). Porta a JARVIS el flujo que ya funciona en el prototipo `Projects/RPPDownloader` (`RPP Downloader.py`, `web/`) y le pone la interfaz de SHParro.
 
@@ -57,8 +57,8 @@ pdf.js: se reutiliza el de `tools/table-extract/vendor/` (importándolo desde ah
 ### Fase 1: backend en JARVIS
 Rutas de login, inmueble, agregado e inscripción con la sesión en memoria y la normalización de texto. Prueba de extremo a extremo con un folio (el de muestra, 1370356): login, datos y cabeceras de los PDF. Commit en el repo de JARVIS.
 
-### Fase 2: herramienta en SHParro
-`tools/rpp/` (index.html, main.js, rpp.css, módulo de servicio), visor pdf.js, estados sin/con sesión, errores legibles. Entrada en `tools.json`. Commit en SHParro.
+### Fase 2: completada (2026-12-07)
+Herramienta `tools/rpp/` (index.html, main.js, rpp.css) en "Campo y documentos": estado sin sesión (login), con sesión (buscar folio, ficha del inmueble con campos destacados + "ver todos", botones de agregado e inscripción) y visor pdf.js embebido (páginas, zoom, descargar, cerrar). Reutiliza el pdf.js de `tools/table-extract/vendor/`. Aviso cuando no hay JARVIS. Probada con backend simulado: login, búsqueda, visor (varias páginas, zoom), móvil 390 px oscuro, sin JARVIS, dentro de la shell y error de login. Falta la prueba contra el RPP real (servicio migrando a /pruebas).
 
 ### Fase 3: documentación y verificación
 Capturas directo y en la shell, 1280 y 390 px, claro y oscuro (login, resultado, visor, errores, sin JARVIS). `checklist-regresion.md`, `project-context.md`, `README.md`, y la tabla de endpoints de `CLAUDE.md` de JARVIS.

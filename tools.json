@@ -82,5 +82,17 @@
     "offline": true,
     "icon": "table",
     "keywords": "pdf plantillas json documentos excel extraccion"
+  },
+  {
+    "id": "rpp",
+    "name": "Visor de escrituras RPP",
+    "shortName": "RPP",
+    "description": "Consulta un predio por folio real y ve o descarga sus escrituras del RPP de Chihuahua.",
+    "category": "Campo y documentos",
+    "path": "./tools/rpp/",
+    "status": "available",
+    "offline": false,
+    "icon": "file-text",
+    "keywords": "registro publico propiedad rpp chihuahua escritura folio real inmueble predio agregado inscripcion pdf"
   }
 ]
