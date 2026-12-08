@@ -227,13 +227,19 @@ function filePopup(feature, layer) {
   if (el.childNodes.length) layer.bindPopup(el, { maxWidth: 280 });
 }
 
-/** Vuela a unos límites dejando ver el dato pese al panel (cierra la hoja en móvil; margen por el panel en escritorio). */
+/** Vuela a unos límites dejando ver el dato pese al panel (cierra la hoja en móvil; mide el panel en escritorio). */
 function revealBounds(bounds) {
   if (!bounds?.isValid?.()) return;
   if (MOBILE.matches) setPanel(false);
-  const options = { duration: 0.8, maxZoom: 16 };
-  if (!MOBILE.matches && !$("#layersPanel").hidden) { options.paddingTopLeft = [404, 40]; options.paddingBottomRight = [40, 40]; }
-  else options.padding = [40, 40];
+  const panel = $("#layersPanel");
+  const options = { duration: 0.8, maxZoom: 15, padding: [40, 40] };
+  // Si el panel está abierto en escritorio, reserva su ancho real a la izquierda para que el dato no quede tapado.
+  if (!MOBILE.matches && !panel.hidden) {
+    const reservado = Math.min(panel.getBoundingClientRect().right + 12, map.getSize().x - 120);
+    options.paddingTopLeft = [reservado, 40];
+    options.paddingBottomRight = [40, 40];
+    delete options.padding;
+  }
   map.flyToBounds(bounds, options);
 }
 
