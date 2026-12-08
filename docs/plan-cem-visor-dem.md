@@ -15,13 +15,15 @@ Visualizar el modelo de elevación como **mapa de color** en un mini-mapa dentro
 | Caché 5 m | IndexedDB (mismo origen, lo comparten las dos páginas) para "si no está descargado ya". Se confirma al llegar a la fase 3. |
 | Alcance | Mapa de color + elevación/coordenadas al pasar el mouse + leyenda + tap en móvil + mandar a ArMAPS. **Fuera:** sombreado (hillshade), curvas de nivel, perfiles. No se etiqueta datum vertical sin confirmarlo en los metadatos. |
 
-## Fase 0: sondeos antes de programar (5 hechos que hoy adivinaríamos)
+## Fase 0: sondeos ✅ (2026-12-07)
 
-1. WCS con `response_crs=EPSG:3857` y bbox en metros: confirmar que GeoServer **reproyecta** (el bbox de salida debe venir en metros).
-2. Pedir un bbox sobre el Golfo y leer `image.getGDALNoData()` en el navegador en vez de fijar `-32768`.
-3. Bajar un `_b.zip` (p. ej. H13C66B2) y leer su `.hdr` y `.prj`: tipo de pixel, orden de bytes, nodata y CRS, antes de escribir el lector BIL.
-4. `curl -H "Origin: http://127.0.0.1:5500"` contra una URL `.../1_10_000/lidar/..._b.zip`: ver si trae `Access-Control-Allow-Origin` (si no, `fetch` no puede leer los bytes y hace falta ruta en JARVIS).
-5. Leer `shell.js`: cómo arma el `src` del iframe para `#tool=armaps` y si llegan parámetros extra a la herramienta (para "mandar a ArMAPS").
+Resueltos los 5 hechos; resultados que guían el resto:
+
+1. **Reproyección: SÍ.** GeoServer reproyecta. Pedir con `crs=EPSG:3857` y bbox en metros devuelve un GeoTIFF con `GeoKeyDirectory` 3072 (ProjectedCSType) = `3857`. El visor pedirá el WCS directamente en Web Mercator (mismo CRS que Leaflet) para que el overlay calce alineado a ejes, sin remapeo en el navegador. **Trampa aparte:** el GeoTIFF del WCS **no incluye `ModelTiepoint` ni `ModelPixelScale`**, así que `image.getBoundingBox()` no es fiable — el mapeo pixel↔coordenada se hace con el **bbox pedido** (que conocemos). (Esto también explica por qué la consulta puntual actual "acierta" solo porque el bbox es diminuto.)
+2. **nodata = 32767** (no −32768). El tag `GDAL_NODATA` vale `32767.0` y sobre mar abierto del Golfo todos los píxeles son 32767. El visor lo pinta transparente; se corrige de paso el chequeo `elevation <= -32768` de `queryElevation`. La salida WCS es entera (int32, resolución vertical ~1 m).
+3. **BIL 5 m (H13C66B2):** `BYTEORDER I` (little-endian), `FLOAT` 32 bits, 1461×1163, `BANDROWBYTES`=NCOLS·4 (sin relleno), `NODATA` −3.4028231e+038. Georreferencia en **UTM 13N** (ITRF2008/GRS80): `ULXMAP/ULYMAP` = centro del pixel superior-izquierdo, `XDIM/YDIM` 5 m. El `.bil` es raster puro (NROWS·NCOLS·4 bytes, sin cabecera). Datum vertical **NAVD88**; el meridiano central es −105° y la carta está en ~−106.1° ⇒ convergencia de cuadrícula ~0.5° ⇒ un overlay alineado a ejes se sesga decenas de metros: hay que muestrear por inverso UTM.
+4. **LiDAR `_b.zip`:** **sin** `Access-Control-Allow-Origin`; soporta `Range` (206); ~5 MB. `fetch` del navegador no puede leer los bytes ⇒ ruta stream en JARVIS. Prefijo real: `.../1_10_000/lidar/Superficie_ASCII/<upc>_b.zip` en host `www.inegi.org.mx`.
+5. **Handoff a ArMAPS:** la shell crea **un iframe por herramienta y lo reutiliza**, y enruta por `#tool=<id>` sin pasar parámetros al iframe. Todas las herramientas son **mismo origen**. Mecanismo: la CEM escribe el encargo (bbox + cobertura) en `sessionStorage`, navega `parent.location.hash = "tool=armaps"`, y emite por `BroadcastChannel` para el caso en que ArMAPS ya esté abierto (su iframe no se recarga). ArMAPS lee el encargo al cargar y al recibir el mensaje, y lo limpia tras consumirlo.
 
 ## Fase 1: visor con WCS (GeoTIFF)
 
