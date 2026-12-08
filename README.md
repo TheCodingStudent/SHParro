@@ -10,7 +10,7 @@ Portal personal de herramientas web geoespaciales y de campo. Es un sitio estát
 | Conversor UTM (`utm-converter`) | UTM ⇄ geográficas por punto o por lote, cinco datums | Sí |
 | Cielo GNSS (`gnss-sky`) | Satélites GPS, GLONASS, Galileo y BeiDou en un globo 3D, vista del cielo, DOP y pronóstico de 24 h para la ubicación del dispositivo, avisos GPS y clima espacial | No |
 | ArMAPS (`armaps`) | Visor Leaflet con mapas base, capas WMS/WMTS de INEGI, CONABIO, NASA y terrestris, las estaciones de la RGNA de INEGI (ITRF2008, época 2010.0) con su ficha, y carga de archivos KMZ/KML propios | No |
-| Consulta de elevaciones CEM (`cem-elevation`) | Elevación por punto o lote (WCS) y descarga de MDE por carta | No |
+| Consulta de elevaciones CEM (`cem-elevation`) | Visor de relieve (mapa de color + elevación al pasar el mouse), elevación por punto o lote (WCS), carta LiDAR 5 m y descarga de MDE por carta | Parcial (catálogo y carta 5 m vía JARVIS) |
 | Notas de campo (`field-notes`) | Notas con fotos geolocalizadas, por proyecto, guardadas en el navegador | Sí |
 | Extractor de tablas (`table-extract`) | Visor local de PDFs y asignación de plantillas JSON | Sí |
 | Visor de escrituras RPP (`rpp`) | Consulta un predio del RPP de Chihuahua por folio real y ve/descarga su agregado e inscripción | No (requiere JARVIS) |

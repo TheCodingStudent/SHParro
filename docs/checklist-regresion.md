@@ -38,8 +38,13 @@ Inventario de lo que cada herramienta debe seguir haciendo después de cualquier
 
 ## Consulta CEM (`cem-elevation`)
 
+- [ ] **Visor de relieve** (pestaña por defecto): mapa de color del CEM; al pasar el mouse (o tocar, en móvil) muestra elevación y coordenadas; leyenda con min/max de la vista y la resolución usada. En CDMX el valor bajo el cursor coincide con la consulta puntual (**2229 m**).
+- [ ] El relieve calza con el mapa base a zoom amplio (p. ej. la costa del Golfo), no solo en CDMX; el agua queda transparente (sin dato).
+- [ ] Selector de resolución (Auto/15…120) y opacidad; al mover/zoom se recarga (con "cargando" y cancelando la petición anterior).
+- [ ] **Carta 5 m**: en Cartas, "Ver esta carta de 5 m en el visor" (dentro de JARVIS) la pinta remapeada (envolvente con esquinas transparentes por el giro UTM); también se puede cargar un `_b.zip` local (sin JARVIS). "Volver al CEM nacional" regresa al WCS. Reabrir la misma carta no la vuelve a descargar.
+- [ ] **Mandar a ArMAPS** manda la vista WCS (bbox) o la carta (clave) al visor de ArMAPS.
 - [ ] Cartas 1:10,000 (dentro de JARVIS): clave de 8 caracteres (`E14A39F2`), modelo (MDS/MDT), resolución (5 m / 1.5 m); lista de productos con un botón por formato (BIL, ASCII, GRID) que descarga el ZIP. Fuera de JARVIS: error legible y enlace al catálogo oficial.
-- [ ] Consulta puntual WCS con resolución 15–120 m; valida cobertura de México; muestra elevación y enlace al raster.
+- [ ] Consulta puntual WCS con resolución 15–120 m; valida cobertura de México; muestra elevación y enlace al raster. Un punto sobre el mar (nodata = 32767) dice "sin elevación válida", no reporta 32767 m.
 - [ ] Consulta masiva: pegar lat/lon desde Excel, consultar (CEM 15 m), copiar resultados y descargar CSV.
 
 ## ArMAPS (`armaps`)
@@ -65,6 +70,7 @@ Inventario de lo que cada herramienta debe seguir haciendo después de cualquier
 - [ ] Popup con nombre, descripción (solo texto, sin HTML) y ExtendedData; un KMZ con `<description>` que traiga `<script>`/`onerror` **no** ejecuta nada.
 - [ ] KMZ con GroundOverlay o NetworkLink: aviso de que no se dibuja, sin romper el resto.
 - [ ] En iOS, el selector permite elegir KMZ (requiere los MIME en `accept`; probar en el iPhone).
+- [ ] **Relieve del CEM** mandado desde la herramienta CEM: aparece como capa "Relieve/Carta CEM" en pane propio (bajo los WMS y los archivos), con elevación bajo el cursor en la barra de coordenadas; "ir a", quitar y opacidad funcionan aun mientras carga (no rompe).
 
 ## Notas de campo (`field-notes`)
 

@@ -1,7 +1,7 @@
 # Plan: visor de DEM (mapa de color + elevación al pasar el mouse) en el CEM
 
-Fecha: 2026-12-07 · Estado: **planeado**, sin fases ejecutadas.
-Rama: `cem-visor-dem` (incluye el commit del aviso de catálogo `c9ea619`).
+Fecha: 2026-12-07 · Estado: **terminado** (fases 0–4). Pendiente de fusionar/push y de confirmar la caché (IndexedDB).
+Ramas: `cem-visor-dem` en SHParro (incluye el aviso de catálogo `c9ea619`) y `cem-lidar-stream` en JARVIS (ruta de descarga).
 
 Visualizar el modelo de elevación como **mapa de color** en un mini-mapa dentro de la herramienta CEM, con **elevación y coordenadas al pasar el mouse** (y al tocar, en móvil). Dos fuentes: WCS nacional (rápido) y la carta LiDAR de 5 m (detalle). Opción de **mandar el DEM a ArMAPS**.
 
@@ -19,7 +19,7 @@ Visualizar el modelo de elevación como **mapa de color** en un mini-mapa dentro
 
 Resueltos los 5 hechos; resultados que guían el resto:
 
-1. **Reproyección: SÍ.** GeoServer reproyecta. Pedir con `crs=EPSG:3857` y bbox en metros devuelve un GeoTIFF con `GeoKeyDirectory` 3072 (ProjectedCSType) = `3857`. El visor pedirá el WCS directamente en Web Mercator (mismo CRS que Leaflet) para que el overlay calce alineado a ejes, sin remapeo en el navegador. **Trampa aparte:** el GeoTIFF del WCS **no incluye `ModelTiepoint` ni `ModelPixelScale`**, así que `image.getBoundingBox()` no es fiable — el mapeo pixel↔coordenada se hace con el **bbox pedido** (que conocemos). (Esto también explica por qué la consulta puntual actual "acierta" solo porque el bbox es diminuto.)
+1. **Reproyección: SÍ.** GeoServer reproyecta. Pedir con `crs=EPSG:3857` y bbox en metros devuelve un GeoTIFF con `GeoKeyDirectory` 3072 (ProjectedCSType) = `3857`. El visor pedirá el WCS directamente en Web Mercator (mismo CRS que Leaflet) para que el overlay calce alineado a ejes, sin remapeo en el navegador. **Trampa aparte:** el GeoTIFF del WCS **no incluye `ModelTiepoint` ni `ModelPixelScale`** (puede traer `ModelTransformation` 34264, que no comprobé). Para no depender de eso, el mapeo pixel↔coordenada se hace siempre con el **bbox pedido** (que conocemos), no con `image.getBoundingBox()`.
 2. **nodata = 32767** (no −32768). El tag `GDAL_NODATA` vale `32767.0` y sobre mar abierto del Golfo todos los píxeles son 32767. El visor lo pinta transparente; se corrige de paso el chequeo `elevation <= -32768` de `queryElevation`. La salida WCS es entera (int32, resolución vertical ~1 m).
 3. **BIL 5 m (H13C66B2):** `BYTEORDER I` (little-endian), `FLOAT` 32 bits, 1461×1163, `BANDROWBYTES`=NCOLS·4 (sin relleno), `NODATA` −3.4028231e+038. Georreferencia en **UTM 13N** (ITRF2008/GRS80): `ULXMAP/ULYMAP` = centro del pixel superior-izquierdo, `XDIM/YDIM` 5 m. El `.bil` es raster puro (NROWS·NCOLS·4 bytes, sin cabecera). Datum vertical **NAVD88**; el meridiano central es −105° y la carta está en ~−106.1° ⇒ convergencia de cuadrícula ~0.5° ⇒ un overlay alineado a ejes se sesga decenas de metros: hay que muestrear por inverso UTM.
 4. **LiDAR `_b.zip`:** **sin** `Access-Control-Allow-Origin`; soporta `Range` (206); ~5 MB. `fetch` del navegador no puede leer los bytes ⇒ ruta stream en JARVIS. Prefijo real: `.../1_10_000/lidar/Superficie_ASCII/<upc>_b.zip` en host `www.inegi.org.mx`.
@@ -56,9 +56,9 @@ Verificado en navegador (las dos rutas): navegación directa (sessionStorage) y 
 
 **Decisión abierta (para el usuario):** la caché es de sesión y por página (el KMZ también era solo-sesión). Compartir cartas entre el CEM y ArMAPS sin re-descargar necesitaría **IndexedDB** (mismo origen) + "borrar caché". Queda pendiente de confirmar.
 
-## Fase 4: documentación y verificación
+## Fase 4: documentación y verificación ✅ (2026-12-07)
 
-Capturas directo y en la shell, 1280 y 390 px, claro y oscuro; alineación a zoom amplio; hover vs punto (2229 m). `checklist-regresion.md`, `project-context.md`, `README.md`, y la tabla de endpoints de JARVIS si se agrega la ruta de descarga.
+Verificado en navegador (Edge headless, caché off): 1280 y 390 px, tema claro y oscuro; **alineación a zoom amplio** (el relieve calza con la costa del Golfo, no solo CDMX); hover = punto (2229 m); carta 5 m con warp real y cruce numérico (ver fase 3). Docs actualizadas: `checklist-regresion.md` (visor, carta, relieve en ArMAPS, nodata), `project-context.md` (core/dem.js, core/bil.js, filas CEM/ArMAPS), `README.md`, y la tabla de endpoints de `JARVIS/CLAUDE.md` (`/api/inegi/cem/lidar`).
 
 ## Riesgos
 
