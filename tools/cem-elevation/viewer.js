@@ -4,13 +4,14 @@
  * Botón "Mandar a ArMAPS": deja el encargo (bbox + cobertura) para que ArMAPS lo pinte.
  */
 import { $, html, render } from "../../assets/js/core/dom.js";
-import { icon } from "../../assets/js/core/icons.js";
 import { setStatus, toast } from "../../assets/js/core/ui.js";
 import { formatNumber, fixed } from "../../assets/js/core/format.js";
+import { hubAvailable, hubUrl } from "../../assets/js/core/hub.js";
 import {
   fetchDem, paintDem, sampleDem, clampBbox3857, coverageForResolution,
   lonLatTo3857, x3857ToLon, y3857ToLat, hypsoGradientCss, DEM_HANDOFF_KEY, DEM_CHANNEL
 } from "../../assets/js/core/dem.js";
+import { readBilZip } from "../../assets/js/core/bil.js";
 
 const MAX_PX = 900; // tope del raster pedido, para no cargar imágenes enormes
 const CDMX = [19.4326, -99.1332];
@@ -18,7 +19,7 @@ const CDMX = [19.4326, -99.1332];
 export function initViewer() {
   if (!window.L) {
     setStatus($("#viewerStatus"), "No se pudo cargar el mapa (Leaflet). Revisa la conexión.", "danger");
-    return { invalidate() {} };
+    return { invalidate() {}, deactivate() {}, loadCartaFromHub() {} };
   }
 
   const map = L.map("demMap", { center: CDMX, zoom: 11, minZoom: 5, maxZoom: 16, zoomControl: false, attributionControl: true });
@@ -30,9 +31,12 @@ export function initViewer() {
     maxZoom: 16, attribution: 'Mapa base &copy; Esri · Relieve: INEGI (CEM)'
   }).addTo(map);
 
-  let dem = null;         // DEM descargado de la vista actual
-  let usedRes = 30;       // resolución efectiva del DEM actual
-  let overlay = null;     // L.imageOverlay con el mapa de color
+  let mode = "wcs";       // "wcs" = CEM nacional (WCS) · "carta" = carta LiDAR 5 m
+  let dem = null;         // DEM WCS de la vista actual
+  let carta = null;       // DEM de la carta 5 m cargada (tiene su propio sample)
+  let cartaMeta = null;   // { clave, resolucion, modelo } para poder mandarla a ArMAPS
+  let usedRes = 30;       // resolución efectiva del DEM WCS actual
+  let overlay = null;     // L.imageOverlay con el mapa de color (compartido por los dos modos)
   let controller = null;  // aborta la petición anterior
   let reqId = 0;
   let autoRes = true;
@@ -42,8 +46,13 @@ export function initViewer() {
 
   /* ---------- Lectura bajo el cursor ---------- */
 
+  function sampleHere(lat, lon) {
+    if (mode === "carta") return carta ? carta.sample(lat, lon) : null;
+    return dem ? sampleDem(dem, lat, lon) : null;
+  }
+
   function showReadout(lat, lon, { pinned = false } = {}) {
-    const elev = dem ? sampleDem(dem, lat, lon) : null;
+    const elev = sampleHere(lat, lon);
     render($("#demReadout"), html`
       <span class="cem-readout__elev">${elev === null ? "—" : html`${formatNumber(elev, 1, 1)} <small>m</small>`}</span>
       <span class="cem-readout__coord">${fixed(lat, 5)}, ${fixed(lon, 5)}</span>`);
@@ -70,19 +79,21 @@ export function initViewer() {
 
   function updateLegend() {
     const span = $("#demLegend");
-    if (!dem) { span.hidden = true; return; }
+    const src = mode === "carta" ? carta : dem;
+    if (!src) { span.hidden = true; return; }
     span.hidden = false;
+    const label = mode === "carta" ? `Carta ${cartaMeta?.resolucion || 5} m` : `CEM ${usedRes} m`;
     render(span, html`
       <div class="cem-legend__bar" style="background:${hypsoGradientCss()}" aria-hidden="true"></div>
       <div class="cem-legend__scale">
-        <span>${formatNumber(dem.max, 0)} m</span>
-        <span class="sp-muted">CEM ${usedRes} m</span>
-        <span>${formatNumber(dem.min, 0)} m</span>
+        <span>${formatNumber(src.max, 0)} m</span>
+        <span class="sp-muted">${label}</span>
+        <span>${formatNumber(src.min, 0)} m</span>
       </div>`);
   }
 
   async function refresh() {
-    if (!active) return;
+    if (!active || mode !== "wcs") return; // en modo carta no se re-pide WCS al mover
     const size = map.getSize();
     const b = map.getBounds();
     const [minX, minY] = lonLatTo3857(b.getWest(), b.getSouth());
@@ -125,6 +136,73 @@ export function initViewer() {
   let debounce = null;
   map.on("moveend", () => { window.clearTimeout(debounce); debounce = window.setTimeout(refresh, 450); });
 
+  /* ---------- Carta LiDAR 5 m ---------- */
+
+  function showCarta(cartaDem, meta) {
+    controller?.abort();            // cancela cualquier WCS en vuelo
+    reqId++;
+    mode = "carta";
+    carta = cartaDem;
+    cartaMeta = meta;
+    const [minX, minY, maxX, maxY] = cartaDem.bbox3857;
+    const bounds = L.latLngBounds([y3857ToLat(minY), x3857ToLon(minX)], [y3857ToLat(maxY), x3857ToLon(maxX)]);
+    overlay?.remove();
+    overlay = L.imageOverlay(cartaDem.paint().toDataURL(), bounds, { opacity, pane: "dem", interactive: false }).addTo(map);
+    updateLegend();
+    $("#backToNational").hidden = false;
+    map.fitBounds(bounds, { padding: [20, 20] });
+    setStatus($("#viewerStatus"), `Carta ${meta?.clave || "LiDAR"} de 5 m: ${formatNumber(cartaDem.min, 0)}–${formatNumber(cartaDem.max, 0)} m.`, "success");
+    if (pin) showReadout(pin.getLatLng().lat, pin.getLatLng().lng, { pinned: true });
+  }
+
+  function backToNational() {
+    mode = "wcs";
+    carta = null;
+    cartaMeta = null;
+    overlay?.remove();
+    overlay = null;
+    $("#backToNational").hidden = true;
+    updateLegend();
+    refresh();
+  }
+
+  async function loadCartaFromBytes(bytes, meta) {
+    setStatus($("#viewerStatus"), "Leyendo la carta de 5 m…", "busy");
+    try {
+      const cartaDem = await readBilZip(bytes);
+      showCarta(cartaDem, meta);
+    } catch (error) {
+      setStatus($("#viewerStatus"), `No se pudo leer la carta: ${error.message}`, "danger");
+    }
+  }
+
+  // Caché de sesión: una carta ya leída no se vuelve a descargar ("si no está descargado ya").
+  const cartaCache = new Map();
+
+  /** Descarga la carta por JARVIS (INEGI bloquea CORS) y la muestra; la reusa si ya se leyó. */
+  async function loadCartaFromHub({ clave, resolucion = "5", modelo = "S" }) {
+    const key = `${clave}|${resolucion}|${modelo}`;
+    const cached = cartaCache.get(key);
+    if (cached) { showCarta(cached, { clave, resolucion, modelo }); return; }
+    if (!await hubAvailable()) {
+      setStatus($("#viewerStatus"), "Las cartas de 5 m se descargan por JARVIS (INEGI las bloquea por CORS). Abre SHParro desde JARVIS, o carga un _b.zip local.", "warning");
+      return;
+    }
+    setStatus($("#viewerStatus"), `Descargando la carta ${clave} de 5 m…`, "busy");
+    try {
+      const url = hubUrl(`/inegi/cem/lidar?clave=${encodeURIComponent(clave)}&resolucion=${resolucion}&modelo=${modelo}`);
+      const response = await fetch(url);
+      if (!response.ok) throw new Error(`JARVIS respondió ${response.status}.`);
+      setStatus($("#viewerStatus"), "Leyendo la carta de 5 m…", "busy");
+      const cartaDem = await readBilZip(new Uint8Array(await response.arrayBuffer()));
+      cartaCache.set(key, cartaDem);
+      showCarta(cartaDem, { clave, resolucion, modelo });
+    } catch (error) {
+      const detail = error instanceof TypeError ? "no se pudo conectar con JARVIS" : error.message;
+      setStatus($("#viewerStatus"), `No se pudo descargar la carta: ${detail}`, "danger");
+    }
+  }
+
   /* ---------- Controles ---------- */
 
   $("#demResolution").addEventListener("change", event => {
@@ -136,9 +214,25 @@ export function initViewer() {
     opacity = Number(event.target.value);
     overlay?.setOpacity(opacity);
   });
+  $("#backToNational").addEventListener("click", backToNational);
+
+  const cartaFile = $("#cartaFile");
+  cartaFile.addEventListener("change", async () => {
+    const file = cartaFile.files[0];
+    cartaFile.value = "";
+    if (file) await loadCartaFromBytes(new Uint8Array(await file.arrayBuffer()), { clave: file.name.replace(/\.zip$/i, "") });
+  });
+
   $("#sendToArmaps").addEventListener("click", () => {
-    if (!dem) { toast("Espera a que cargue el relieve antes de mandarlo.", { tone: "warning" }); return; }
-    const payload = { bbox3857: dem.bbox3857, resolution: usedRes, at: Date.now() };
+    let payload;
+    if (mode === "carta") {
+      if (!carta) { toast("Espera a que cargue la carta antes de mandarla.", { tone: "warning" }); return; }
+      if (!cartaMeta?.clave || !cartaMeta?.resolucion) { toast("Una carta cargada desde un archivo local no se puede mandar a ArMAPS (no tiene clave).", { tone: "warning", timeout: 6000 }); return; }
+      payload = { source: "carta", clave: cartaMeta.clave, resolucion: cartaMeta.resolucion, modelo: cartaMeta.modelo || "S", at: Date.now() };
+    } else {
+      if (!dem) { toast("Espera a que cargue el relieve antes de mandarlo.", { tone: "warning" }); return; }
+      payload = { source: "wcs", bbox3857: dem.bbox3857, resolution: usedRes, at: Date.now() };
+    }
     try { sessionStorage.setItem(DEM_HANDOFF_KEY, JSON.stringify(payload)); } catch { /* storage bloqueado */ }
     try { new BroadcastChannel(DEM_CHANNEL).postMessage(payload); } catch { /* sin BroadcastChannel */ }
     if (window.parent !== window) {
@@ -156,5 +250,5 @@ export function initViewer() {
     window.setTimeout(() => { map.invalidateSize(); refresh(); }, 60);
   }
 
-  return { invalidate, deactivate() { active = false; } };
+  return { invalidate, deactivate() { active = false; }, loadCartaFromHub };
 }

@@ -99,6 +99,7 @@ $("#chartForm").addEventListener("submit", async event => {
   const list = $("#chartResult");
   const status = $("#chartStatus");
   list.hidden = true;
+  $("#viewChartInViewer").hidden = true;
   if (!code) {
     setStatus(status, "Captura una clave de carta.", "warning");
     $("#chartCode").focus();
@@ -120,6 +121,13 @@ $("#chartForm").addEventListener("submit", async event => {
           <a class="sp-btn sp-btn--sm" href="${file.href}" download>${icon("download")}${file.label}${file.size ? html` <span class="sp-muted">${file.size}</span>` : ""}</a>`)}
         </span></li>`));
     list.hidden = false;
+    // La carta de 5 m se puede abrir en el visor (mapa de color + elevación). El 1.5 m suele ser demasiado grande.
+    const viewBtn = $("#viewChartInViewer");
+    if (resolution === "5") {
+      viewBtn.dataset.clave = code;
+      viewBtn.dataset.modelo = model;
+      viewBtn.hidden = false;
+    }
     setStatus(status, `${products.length} ${products.length === 1 ? "producto disponible" : "productos disponibles"} para ${code}.`, "success");
   } catch (error) {
     const detail = error instanceof TypeError ? "no se pudo conectar con JARVIS" : error.message;
@@ -245,7 +253,12 @@ $("#copyBatch").addEventListener("click", async event => {
 $("#downloadCsv").addEventListener("click", () => downloadCsv(batchTable(), "consultas_cem.csv"));
 
 const viewer = initViewer();
-initTabs($("#sourceTabs"), {
+const selectTab = initTabs($("#sourceTabs"), {
   onChange: id => { if (id === "tabViewer") viewer.invalidate(); else viewer.deactivate(); }
+});
+$("#viewChartInViewer").addEventListener("click", event => {
+  const { clave, modelo } = event.currentTarget.dataset;
+  selectTab("tabViewer");
+  viewer.loadCartaFromHub({ clave, resolucion: "5", modelo });
 });
 hubAvailable().then(available => { $("#chartHubNotice").hidden = available; });

@@ -13,6 +13,7 @@ import { loadStations, RGNA_FRAME_LABEL } from "./rgna.js";
 import { createStationPanel } from "./station-panel.js";
 import { readGeoFile } from "./files.js";
 import { fetchDem, paintDem, sampleDem, x3857ToLon, y3857ToLat, DEM_HANDOFF_KEY, DEM_CHANNEL } from "../../assets/js/core/dem.js";
+import { readBilZip } from "../../assets/js/core/bil.js";
 
 initTheme();
 
@@ -333,6 +334,37 @@ async function addDemLayer({ bbox3857, resolution }) {
   }
 }
 
+/** Carta LiDAR 5 m mandada desde el CEM: se descarga por JARVIS, se lee el BIL y se pinta. */
+async function addCartaLayer({ clave, resolucion = "5", modelo = "S" }) {
+  if (!clave) return;
+  if (!await hubAvailable()) { toast("Las cartas de 5 m necesitan JARVIS (INEGI las bloquea por CORS).", { tone: "warning", timeout: 6000 }); return; }
+  const id = `dem-${++demSeq}`;
+  const entry = { leaflet: null, state: "loading", bounds: null, dem: null };
+  active.set(id, entry);
+  layersById.set(id, { id, title: `Carta CEM ${resolucion} m · ${clave}`, kind: "dem", source: "Relieve", group: "CEM" });
+  renderActive();
+  try {
+    const response = await fetch(hubUrl(`/inegi/cem/lidar?clave=${encodeURIComponent(clave)}&resolucion=${resolucion}&modelo=${modelo}`));
+    if (!response.ok) throw new Error(`JARVIS respondió ${response.status}.`);
+    const carta = await readBilZip(new Uint8Array(await response.arrayBuffer()));
+    if (active.get(id) !== entry) return;
+    const [minX, minY, maxX, maxY] = carta.bbox3857;
+    const bounds = L.latLngBounds([y3857ToLat(minY), x3857ToLon(minX)], [y3857ToLat(maxY), x3857ToLon(maxX)]);
+    entry.leaflet = L.imageOverlay(carta.paint().toDataURL(), bounds, { opacity: overlayOpacity, pane: "dem", interactive: false }).addTo(map);
+    entry.state = "visible";
+    entry.bounds = bounds;
+    entry.dem = carta;
+    renderActive();
+    revealBounds(bounds);
+    toast(`Carta ${clave} de 5 m en el mapa; pasa el mouse para ver la elevación.`, { tone: "success" });
+  } catch (error) {
+    active.delete(id);
+    layersById.delete(id);
+    renderActive();
+    toast(`No se pudo cargar la carta ${clave}: ${error.message}`, { tone: "danger", timeout: 6000 });
+  }
+}
+
 /** El DEM activo más reciente (para mostrar elevación bajo el cursor). */
 function latestDem() {
   let found = null;
@@ -340,12 +372,20 @@ function latestDem() {
   return found;
 }
 
+/** Elevación de un DEM activo, sea WCS (sampleDem) o carta (dem.sample). */
+function demElevation(entry, lat, lon) {
+  const d = entry?.dem;
+  if (!d) return null;
+  return typeof d.sample === "function" ? d.sample(lat, lon) : sampleDem(d, lat, lon);
+}
+
 let lastHandoffAt = 0;
 function consumeDemHandoff(payload) {
-  if (!payload || !Array.isArray(payload.bbox3857) || payload.at === lastHandoffAt) return;
+  if (!payload || payload.at === lastHandoffAt) return;
   lastHandoffAt = payload.at || Date.now();
   try { sessionStorage.removeItem(DEM_HANDOFF_KEY); } catch { /* storage bloqueado */ }
-  addDemLayer({ bbox3857: payload.bbox3857, resolution: payload.resolution });
+  if (payload.source === "carta") addCartaLayer(payload);
+  else if (Array.isArray(payload.bbox3857)) addDemLayer({ bbox3857: payload.bbox3857, resolution: payload.resolution });
 }
 
 on($("#catalog"), "change", "input[data-layer-id]", (event, input) => {
@@ -695,8 +735,7 @@ $("#zoomOut").addEventListener("click", () => map.zoomOut());
 
 const showCoordinates = latLng => {
   const coords = `Lat ${latLng.lat.toFixed(5)} · Lon ${latLng.lng.toFixed(5)}`;
-  const demEntry = latestDem();
-  const elevation = demEntry ? sampleDem(demEntry.dem, latLng.lat, latLng.lng) : null;
+  const elevation = demElevation(latestDem(), latLng.lat, latLng.lng);
   $("#coordinates").textContent = elevation === null ? coords : `${elevation.toFixed(1)} m · ${coords}`;
 };
 map.on("mousemove", event => showCoordinates(event.latlng));

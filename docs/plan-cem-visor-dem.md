@@ -44,12 +44,17 @@ Botón "Mandar a ArMAPS" en el visor: deja `{bbox3857, resolution}` en `sessionS
 
 Verificado en navegador (las dos rutas): navegación directa (sessionStorage) y shell con ArMAPS ya abierto (BroadcastChannel, sin recargar el iframe). En ambas: capa "Relieve CEM N m" visible, overlay alineado y `#coordinates` = **2229 m** bajo el cursor en CDMX.
 
-## Fase 3: carta 5 m (LiDAR)
+## Fase 3: carta 5 m (LiDAR) ✅ (2026-12-07)
 
-- La carta 5 m **no se ofrece en GeoTIFF**, solo BIL (`_b`), ASCII (`_as`) y GRID (`_gr`). Se lee **BIL** (compacto; usa `.hdr`) o ASCII; GRID (binario propietario) queda fuera.
-- **Descarga:** si el sondeo 4 no halla CORS, ruta en JARVIS que haga **stream** del archivo (`StreamingResponse`, `MemoryMax` 300 MB) con allowlist del prefijo exacto `.../1_10_000/lidar/` y sufijo `.zip` (si no, es SSRF). También aceptar un `_b.zip` local del usuario vía `core/zip.js`.
-- **CRS:** si el `.prj` dice UTM, un overlay alineado a ejes queda sesgado por convergencia de cuadrícula (~0.5° cerca de Chihuahua ⇒ decenas de metros). Muestrear con `geographicToUtm` en la zona correcta e invertir la deformación; si no se corrige, decirlo en el visor.
-- **Caché IndexedDB** (decisión nueva respecto al "solo sesión" de KMZ): confirmar con el usuario y agregar "borrar caché".
+- **Descarga:** ruta nueva en JARVIS `GET /api/inegi/cem/lidar?clave&resolucion&modelo` que hace **stream** del `_b.zip` (RAM escasa). La URL se arma desde el catálogo oficial (no la manda el cliente) y se valida host/ruta/sufijo (anti-SSRF), sin seguir redirecciones, con tope de 60 MB. Commit `b9b982f` en el repo JARVIS, rama `cem-lidar-stream`. También se puede cargar un `_b.zip` local (`core/bil.js` + `core/zip.js`), sin JARVIS.
+- **Lector BIL (`core/bil.js`, compartido):** valida `.hdr` (BIL/1 banda/FLOAT32/little-endian/sin relleno) y lee los floats con `DataView` (robusto ante el byteOffset del `unzip`). nodata `v <= -1e38`. Zona UTM del meridiano central del `.prj` (no de la longitud del punto). `ULXMAP/ULYMAP` son centros de pixel (`round`, no `floor`).
+- **Warp UTM→3857:** envolvente de las 4 esquinas; por cada pixel de salida 3857 → lon/lat → `geographicToUtm` → valor del BIL. El hover muestrea el BIL, no el lienzo. Así se corrige la convergencia de cuadrícula (~0.55° en Chihuahua): las esquinas de la envolvente quedan transparentes.
+- **Visor:** modo "carta" (deja de pedir WCS al mover), leyenda con min/max de la carta, botón "Volver al CEM nacional", y "Ver esta carta de 5 m en el visor" en los resultados de Cartas (solo 5 m; el 1.5 m suele ser enorme). Caché de sesión por `clave|res|modelo` ("si no está descargado ya").
+- **Mandar a ArMAPS:** `{source:"carta", clave, resolucion, modelo}`; ArMAPS la baja por la misma ruta, lee el BIL y la pinta (gated en JARVIS). La elevación bajo el cursor sirve WCS y carta.
+
+**Verificación numérica (análoga al 2229):** en node, el pixel (700,500) del `.bil` = 1520.80 m; `sample()` en su lat/lon = 1520.80 (match exacto); cruce independiente con WCS r15 = 1517.0 m (dif 3.8 m ⇒ georreferencia correcta, no sesgada). En navegador: carta pintada 1100×1383 con ~60 k píxeles transparentes (warp real), 1,515.6 m bajo el cursor; handoff a ArMAPS = "Carta CEM 5 m" con 1507 m.
+
+**Decisión abierta (para el usuario):** la caché es de sesión y por página (el KMZ también era solo-sesión). Compartir cartas entre el CEM y ArMAPS sin re-descargar necesitaría **IndexedDB** (mismo origen) + "borrar caché". Queda pendiente de confirmar.
 
 ## Fase 4: documentación y verificación
 
