@@ -70,6 +70,20 @@ Todas las combinaciones de texto sobre fondo usadas por los componentes superan 
 
 Sprite en `assets/icons.svg` (trazo de 2 px, cuadrícula de 24). En HTML: `<svg class="sp-icon" aria-hidden="true"><use href="../../assets/icons.svg#i-nombre"/></svg>`. En JS: `icon("nombre")` de `core/icons.js`. Un botón sólo con icono necesita `aria-label`.
 
+### Gráficas
+
+Reglas ya decididas (salieron de la skill `/dataviz` al hacer Cielo GNSS). Sigue esto sin volver a cargar la skill; cárgala solo para un tipo de gráfica o una paleta nueva, y anota aquí lo que decidas.
+
+- **SVG hecho a mano** con `html```, sin librerías de gráficas. Referencia: `tools/gnss-sky/charts.js`.
+- **Un eje por gráfica.** Dos magnitudes distintas (p. ej. PDOP y número de satélites) van en gráficas separadas, nunca con doble eje.
+- Marcas delgadas, rejilla discreta (`--hairline`), texto con las tintas de texto, no con el color de la serie.
+- **Bandas de estado siempre rotuladas** con texto (Buena/Aceptable/Mala; Tranquilo/Activo/Tormenta), no solo con color. Colores de estado: `--good`, `--fair`, `--bad`.
+- **Observado contra pronóstico:** sólido el observado, rayado (patrón a 45°) el pronóstico, con la etiqueta "Pronóstico →".
+- **Categorías nunca solo por color:** color + forma + etiqueta. Sistemas GNSS (`tools/gnss-sky/systems.js`): GPS `#338ced` círculo G, GLONASS `#ef5a72` triángulo R, Galileo `#d28e05` rombo E, BeiDou `#00a888` cuadrado C. Validados sobre `#0b1020`: ΔE ≥ 17 con visión normal y 6.1 con daltonismo, aceptable porque la forma también los distingue. No hace falta volver a validarlos.
+- **Interacción:** tooltip compartido al pasar el mouse o tocar (`role="status"`); un cursor vertical sigue al deslizador de tiempo.
+- **Accesibilidad:** el `<svg>` lleva `role="img"` y un `aria-label` con la conclusión; los datos van además en una `<table class="visually-hidden">`.
+- Ancho por `viewBox`, para que la gráfica se adapte a 390 px sin otro código.
+
 ## 4. Componentes
 
 Ejemplos vivos en [componentes.html](componentes.html).
