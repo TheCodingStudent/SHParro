@@ -278,6 +278,7 @@ async function loadFiles(fileList) {
 
 const fileInput = $("#fileInput");
 fileInput.addEventListener("change", () => { const files = [...fileInput.files]; fileInput.value = ""; loadFiles(files); });
+$("#addFile").addEventListener("click", () => fileInput.click()); // botón de los controles: abre el selector sin abrir el panel
 const fileDrop = $("#fileDrop");
 ["dragenter", "dragover"].forEach(type => fileDrop.addEventListener(type, event => { event.preventDefault(); fileDrop.classList.add("is-dragover"); }));
 ["dragleave", "drop"].forEach(type => fileDrop.addEventListener(type, () => fileDrop.classList.remove("is-dragover")));
