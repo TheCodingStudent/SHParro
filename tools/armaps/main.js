@@ -12,6 +12,7 @@ import { hubAvailable, hubUrl, hubJson } from "../../assets/js/core/hub.js";
 import { loadStations, RGNA_FRAME_LABEL } from "./rgna.js";
 import { createStationPanel } from "./station-panel.js";
 import { readGeoFile } from "./files.js";
+import { fetchDem, paintDem, sampleDem, x3857ToLon, y3857ToLat, DEM_HANDOFF_KEY, DEM_CHANNEL } from "../../assets/js/core/dem.js";
 
 initTheme();
 
@@ -30,6 +31,8 @@ const map = L.map("map", { center: MEXICO_CENTER, zoom: 5, minZoom: 3, zoomContr
 if (MOBILE.matches) map.setView(MOBILE_MEXICO_CENTER, 5.25, { animate: false });
 map.createPane("overlays").style.zIndex = 450;
 map.createPane("userFiles").style.zIndex = 460; // archivos del usuario, sobre los WMS
+map.createPane("dem").style.zIndex = 420;        // relieve del CEM, debajo de los WMS y los archivos
+map.getPane("dem").style.pointerEvents = "none";
 L.control.scale({ imperial: false, position: "bottomleft" }).addTo(map);
 
 /* ---------- Catalog model ---------- */
@@ -100,7 +103,7 @@ function renderActive() {
     <li class="am-active__item">
       <span title="${layersById.get(id).title}">${layersById.get(id).title}</span>
       ${STATE_BADGES[entry.state]}
-      ${layersById.get(id).kind === "file" && entry.bounds ? html`<button class="sp-btn sp-btn--ghost sp-btn--icon sp-btn--sm" type="button" data-zoom-layer="${id}" aria-label="Ir a ${layersById.get(id).title}">${icon("locate")}</button>` : ""}
+      ${(layersById.get(id).kind === "file" || layersById.get(id).kind === "dem") && entry.bounds ? html`<button class="sp-btn sp-btn--ghost sp-btn--icon sp-btn--sm" type="button" data-zoom-layer="${id}" aria-label="Ir a ${layersById.get(id).title}">${icon("locate")}</button>` : ""}
       <button class="sp-btn sp-btn--ghost sp-btn--icon sp-btn--sm" type="button" data-remove-layer="${id}" aria-label="Quitar ${layersById.get(id).title}">${icon("x")}</button>
     </li>`));
   renderLegend();
@@ -178,7 +181,7 @@ function disableLayer(id) {
   map.removeLayer(entry.leaflet);
   if (layer.kind === "rgna") forgetRgnaMarkers(entry.leaflet);
   active.delete(id);
-  if (layer.kind === "file") { layersById.delete(id); renderActive(); return; } // los archivos no están en el catálogo
+  if (layer.kind === "file" || layer.kind === "dem") { layersById.delete(id); renderActive(); return; } // no están en el catálogo
   syncCheckboxes(id, false);
   const badge = document.querySelector(`[data-layer-state="${CSS.escape(id)}"]`);
   if (badge) render(badge, html`<span class="sp-badge">${serviceType(layer)}</span>`);
@@ -292,6 +295,58 @@ on($("#activeList"), "click", "[data-zoom-layer]", (event, button) => {
   const entry = active.get(button.dataset.zoomLayer);
   if (entry?.bounds) revealBounds(entry.bounds);
 });
+
+/* ---------- Relieve del CEM (mandado desde la herramienta CEM) ---------- */
+
+let demSeq = 0;
+
+/** Pide el DEM de un bbox 3857 y lo pinta como overlay de color; se muestrea al pasar el mouse. */
+async function addDemLayer({ bbox3857, resolution }) {
+  if (!Array.isArray(bbox3857) || bbox3857.length !== 4) return;
+  const res = resolution || 30;
+  const id = `dem-${++demSeq}`;
+  const entry = { leaflet: null, state: "loading", bounds: null, dem: null };
+  active.set(id, entry);
+  layersById.set(id, { id, title: `Relieve CEM ${res} m`, kind: "dem", source: "Relieve", group: "CEM" });
+  renderActive();
+  try {
+    const cap = 1000;
+    const aspect = (bbox3857[3] - bbox3857[1]) / (bbox3857[2] - bbox3857[0]);
+    const dem = await fetchDem({ bbox3857, width: cap, height: Math.max(2, Math.min(cap, Math.round(cap * aspect))), resolution: res });
+    if (active.get(id) !== entry) return; // se quitó mientras cargaba
+    const bounds = L.latLngBounds(
+      [y3857ToLat(bbox3857[1]), x3857ToLon(bbox3857[0])],
+      [y3857ToLat(bbox3857[3]), x3857ToLon(bbox3857[2])]
+    );
+    entry.leaflet = L.imageOverlay(paintDem(dem).toDataURL(), bounds, { opacity: overlayOpacity, pane: "dem", interactive: false }).addTo(map);
+    entry.state = "visible";
+    entry.bounds = bounds;
+    entry.dem = dem;
+    renderActive();
+    revealBounds(bounds);
+    toast(`Relieve CEM ${res} m en el mapa; pasa el mouse para ver la elevación.`, { tone: "success" });
+  } catch (error) {
+    active.delete(id);
+    layersById.delete(id);
+    renderActive();
+    toast(`No se pudo cargar el relieve del CEM: ${error.message}`, { tone: "danger", timeout: 6000 });
+  }
+}
+
+/** El DEM activo más reciente (para mostrar elevación bajo el cursor). */
+function latestDem() {
+  let found = null;
+  active.forEach((entry, id) => { if (layersById.get(id)?.kind === "dem" && entry.dem) found = entry; });
+  return found;
+}
+
+let lastHandoffAt = 0;
+function consumeDemHandoff(payload) {
+  if (!payload || !Array.isArray(payload.bbox3857) || payload.at === lastHandoffAt) return;
+  lastHandoffAt = payload.at || Date.now();
+  try { sessionStorage.removeItem(DEM_HANDOFF_KEY); } catch { /* storage bloqueado */ }
+  addDemLayer({ bbox3857: payload.bbox3857, resolution: payload.resolution });
+}
 
 on($("#catalog"), "change", "input[data-layer-id]", (event, input) => {
   if (input.checked) enableLayer(input.dataset.layerId);
@@ -639,7 +694,10 @@ $("#zoomIn").addEventListener("click", () => map.zoomIn());
 $("#zoomOut").addEventListener("click", () => map.zoomOut());
 
 const showCoordinates = latLng => {
-  $("#coordinates").textContent = `Lat ${latLng.lat.toFixed(5)} · Lon ${latLng.lng.toFixed(5)}`;
+  const coords = `Lat ${latLng.lat.toFixed(5)} · Lon ${latLng.lng.toFixed(5)}`;
+  const demEntry = latestDem();
+  const elevation = demEntry ? sampleDem(demEntry.dem, latLng.lat, latLng.lng) : null;
+  $("#coordinates").textContent = elevation === null ? coords : `${elevation.toFixed(1)} m · ${coords}`;
 };
 map.on("mousemove", event => showCoordinates(event.latlng));
 map.on("move", () => { if (MOBILE.matches || !matchMedia("(hover: hover)").matches) showCoordinates(map.getCenter()); });
@@ -672,3 +730,8 @@ setBasemap(storedBasemap || "streets");
 showCoordinates(map.getCenter());
 syncStationLabels();
 loadMdm61();
+
+// Encargo de relieve desde la herramienta CEM: al cargar (su iframe se crea con el encargo puesto)
+// y en vivo por BroadcastChannel si ArMAPS ya estaba abierto. Al final, con todo ya inicializado.
+try { const stored = sessionStorage.getItem(DEM_HANDOFF_KEY); if (stored) consumeDemHandoff(JSON.parse(stored)); } catch { /* sin encargo */ }
+try { const demChannel = new BroadcastChannel(DEM_CHANNEL); demChannel.onmessage = event => consumeDemHandoff(event.data); } catch { /* sin BroadcastChannel */ }

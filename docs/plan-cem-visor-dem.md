@@ -36,11 +36,13 @@ Verificado en navegador (Edge headless, caché off, 1280 y 390 px):
 
 Pendiente de la fase 4: capturas de alineación a **zoom amplio** (nacional/costa), no solo CDMX.
 
-## Fase 2: mandar a ArMAPS (capa WCS)
+## Fase 2: mandar a ArMAPS ✅ (2026-12-07)
 
-- Botón en el visor que abre ArMAPS con la capa del DEM (solo **bbox + cobertura**; ArMAPS la pide y la pinta con `core/dem.js`).
-- ArMAPS: incluir el `<script>` de geotiff.js; registrar la capa con `kind: "dem"` y revisar cada rama `layersById`/`kind` (como con KMZ); mostrar la elevación en `#coordinates` mientras la capa está activa; reusar `revealBounds`.
-- Handoff: por el mecanismo que indique el sondeo 5 (parámetro al iframe o almacenamiento de sesión del mismo origen).
+Botón "Mandar a ArMAPS" en el visor: deja `{bbox3857, resolution}` en `sessionStorage`, emite por `BroadcastChannel` y navega `parent.location.hash = "tool=armaps"` (o abre `../armaps/` fuera de la shell). ArMAPS incluye geotiff.js, registra la capa `kind:"dem"` (pane propio z420, bajo WMS y archivos), la pide y pinta con `core/dem.js`, muestra la elevación en `#coordinates` al pasar el mouse, y reusa `revealBounds` y el botón "ir a". Las constantes del handoff viven en `core/dem.js`.
+
+**Bug corregido:** el consumidor del encargo corría al inicializar el módulo y `addDemLayer → renderActive → renderLegend` leía `rgnaData`/`STATION_STATUS` (declarados más abajo) ⇒ error de zona muerta temporal. Se movió la invocación al final del arranque.
+
+Verificado en navegador (las dos rutas): navegación directa (sessionStorage) y shell con ArMAPS ya abierto (BroadcastChannel, sin recargar el iframe). En ambas: capa "Relieve CEM N m" visible, overlay alineado y `#coordinates` = **2229 m** bajo el cursor en CDMX.
 
 ## Fase 3: carta 5 m (LiDAR)
 

@@ -22,7 +22,10 @@ export const RESOLUTIONS = [15, 30, 60, 90, 120];
 export const CEM_BOUNDS = { south: 14.5, north: 32.75, west: -117.2, east: -86.7 };
 
 const NODATA_DEFAULT = 32767;
-const R_MERC = 20037508.342789244; // semiperímetro de Web Mercator en metros
+
+/* Entrega de un DEM del visor del CEM a ArMAPS (mismo origen): sessionStorage + BroadcastChannel. */
+export const DEM_HANDOFF_KEY = "shparro.dem.handoff";
+export const DEM_CHANNEL = "shparro-dem";
 
 /* ---------- Proyección Web Mercator (EPSG:3857) ---------- */
 

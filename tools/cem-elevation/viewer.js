@@ -9,13 +9,9 @@ import { setStatus, toast } from "../../assets/js/core/ui.js";
 import { formatNumber, fixed } from "../../assets/js/core/format.js";
 import {
   fetchDem, paintDem, sampleDem, clampBbox3857, coverageForResolution,
-  lonLatTo3857, x3857ToLon, y3857ToLat, hypsoGradientCss, RESOLUTIONS
+  lonLatTo3857, x3857ToLon, y3857ToLat, hypsoGradientCss, DEM_HANDOFF_KEY, DEM_CHANNEL
 } from "../../assets/js/core/dem.js";
 
-export const DEM_HANDOFF_KEY = "shparro.dem.handoff";
-export const DEM_CHANNEL = "shparro-dem";
-
-const MOBILE = window.matchMedia("(max-width: 760px)");
 const MAX_PX = 900; // tope del raster pedido, para no cargar imágenes enormes
 const CDMX = [19.4326, -99.1332];
 
