@@ -9,7 +9,9 @@
   <link rel="stylesheet" href="../../assets/css/tokens.css">
   <link rel="stylesheet" href="../../assets/css/base.css">
   <link rel="stylesheet" href="../../assets/css/components.css">
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
   <link rel="stylesheet" href="./cem-elevation.css">
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" defer></script>
   <script src="https://cdn.jsdelivr.net/npm/geotiff@2.1.3/dist-browser/geotiff.js" defer></script>
   <script type="module" src="./main.js"></script>
 </head>
@@ -24,7 +26,10 @@
     </header>
 
     <div class="sp-tabs" role="tablist" aria-label="Tipo de consulta" id="sourceTabs">
-      <button class="sp-tab" type="button" role="tab" id="tabChart" aria-controls="panelChart" aria-selected="true">
+      <button class="sp-tab" type="button" role="tab" id="tabViewer" aria-controls="panelViewer" aria-selected="true">
+        <svg class="sp-icon" aria-hidden="true"><use href="../../assets/icons.svg#i-layers"/></svg>Visor de relieve
+      </button>
+      <button class="sp-tab" type="button" role="tab" id="tabChart" aria-controls="panelChart">
         <svg class="sp-icon" aria-hidden="true"><use href="../../assets/icons.svg#i-map"/></svg>Cartas 1:10,000
       </button>
       <button class="sp-tab" type="button" role="tab" id="tabPoint" aria-controls="panelPoint">
@@ -35,7 +40,40 @@
       </button>
     </div>
 
-    <section class="sp-card" id="panelChart" role="tabpanel" aria-labelledby="tabChart">
+    <section class="sp-card cem-viewer" id="panelViewer" role="tabpanel" aria-labelledby="tabViewer">
+      <div class="sp-card__header">
+        <div class="sp-card__heading">
+          <h2 class="sp-card__title">Visor de relieve</h2>
+          <p class="sp-card__subtitle">Mapa de color del CEM nacional. Pasa el mouse (o toca, en móvil) para ver elevación y coordenadas.</p>
+        </div>
+        <div class="sp-toolbar">
+          <label class="sp-field cem-inline-field">Resolución
+            <select class="sp-select" id="demResolution">
+              <option value="auto" selected>Auto</option>
+              <option value="15">15 m</option><option value="30">30 m</option><option value="60">60 m</option><option value="90">90 m</option><option value="120">120 m</option>
+            </select>
+          </label>
+          <label class="sp-field cem-inline-field">Opacidad
+            <input class="sp-range" id="demOpacity" type="range" min="0.2" max="1" step="0.02" value="0.82" aria-label="Opacidad del relieve">
+          </label>
+          <button class="sp-btn sp-btn--sm" id="sendToArmaps" type="button">
+            <svg class="sp-icon" aria-hidden="true"><use href="../../assets/icons.svg#i-external"/></svg>Mandar a ArMAPS
+          </button>
+        </div>
+      </div>
+      <div class="cem-viewer__map">
+        <div id="demMap"></div>
+        <div class="cem-readout" id="demReadout" aria-live="off"><span class="cem-readout__elev">—</span><span class="cem-readout__coord">mueve el mapa sobre México</span></div>
+        <div class="cem-legend" id="demLegend" hidden></div>
+      </div>
+      <div class="sp-status" id="viewerStatus" role="status" aria-live="polite"></div>
+      <div class="sp-notice">
+        <svg class="sp-icon" aria-hidden="true"><use href="../../assets/icons.svg#i-info"/></svg>
+        <div class="sp-notice__body">El color se estira al mínimo y máximo de la vista. Elevaciones del Continuo de Elevaciones Mexicano (CEM) de INEGI; sobre el agua no hay dato.</div>
+      </div>
+    </section>
+
+    <section class="sp-card" id="panelChart" role="tabpanel" aria-labelledby="tabChart" hidden>
       <div class="sp-card__heading">
         <h2 class="sp-card__title">Modelo Digital de Elevación por carta</h2>
         <p class="sp-card__subtitle">Descarga MDE de 5 m o 1.5 m del catálogo oficial de cartas 1:10,000.</p>

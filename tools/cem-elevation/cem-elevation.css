@@ -30,6 +30,72 @@
 .cem-page #batchSheet { min-width: 420px; }
 .cem-page .is-result .sp-badge { font-family: var(--font-sans); }
 
+/* ---------- Visor de relieve ---------- */
+
+.cem-viewer__map {
+  position: relative;
+  height: clamp(380px, 62vh, 660px);
+  border-radius: var(--r-md);
+  overflow: hidden;
+  border: 1px solid var(--border);
+}
+#demMap { position: absolute; inset: 0; background: var(--surface-2); }
+/* base.css encoge img/canvas/svg a max-width:100%; dentro del mapa eso rompe el overlay y los marcadores. */
+#demMap img, #demMap canvas, #demMap svg { max-width: none; max-height: none; }
+
+.sp-range { width: 7rem; accent-color: var(--accent); }
+
+.cem-readout {
+  position: absolute;
+  top: var(--sp-3);
+  left: var(--sp-3);
+  z-index: 420;
+  display: grid;
+  gap: 2px;
+  padding: var(--sp-2) var(--sp-3);
+  border-radius: var(--r-md);
+  background: color-mix(in srgb, var(--surface) 86%, transparent);
+  backdrop-filter: blur(8px);
+  border: 1px solid var(--border);
+  box-shadow: var(--shadow-sm);
+  pointer-events: none;
+  font-variant-numeric: tabular-nums;
+}
+.cem-readout__elev { font-size: var(--fs-lg); font-weight: 700; line-height: 1.1; }
+.cem-readout__elev small { font-size: var(--fs-sm); font-weight: 500; color: var(--text-3); }
+.cem-readout__coord { font-family: var(--font-mono); font-size: var(--fs-xs); color: var(--text-3); }
+.cem-readout.is-pinned { border-color: var(--accent); }
+
+.cem-legend {
+  position: absolute;
+  right: var(--sp-3);
+  bottom: var(--sp-3);
+  z-index: 420;
+  display: flex;
+  gap: var(--sp-2);
+  padding: var(--sp-2);
+  border-radius: var(--r-md);
+  background: color-mix(in srgb, var(--surface) 86%, transparent);
+  backdrop-filter: blur(8px);
+  border: 1px solid var(--border);
+  box-shadow: var(--shadow-sm);
+}
+.cem-legend__bar { width: 12px; border-radius: 3px; }
+.cem-legend__scale {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  font-size: var(--fs-xs);
+  font-variant-numeric: tabular-nums;
+  min-height: 72px;
+  text-align: right;
+}
+
+@media (max-width: 760px) {
+  .cem-viewer__map { height: clamp(320px, 56vh, 520px); }
+  .cem-readout__elev { font-size: var(--fs-md); }
+}
+
 @media (max-width: 860px) {
   .cem-form { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .cem-form .sp-btn { grid-column: 1 / -1; }

@@ -11,6 +11,7 @@ import { parseNumber, formatNumber, fixed } from "../../assets/js/core/format.js
 import { copyText, toTsv, downloadCsv } from "../../assets/js/core/io.js";
 import { createSheet } from "../../assets/js/core/sheet.js";
 import { hubAvailable, hubJson } from "../../assets/js/core/hub.js";
+import { initViewer } from "./viewer.js";
 
 initTheme();
 
@@ -240,5 +241,8 @@ $("#copyBatch").addEventListener("click", async event => {
 });
 $("#downloadCsv").addEventListener("click", () => downloadCsv(batchTable(), "consultas_cem.csv"));
 
-initTabs($("#sourceTabs"));
+const viewer = initViewer();
+initTabs($("#sourceTabs"), {
+  onChange: id => { if (id === "tabViewer") viewer.invalidate(); else viewer.deactivate(); }
+});
 hubAvailable().then(available => { $("#chartHubNotice").hidden = available; });

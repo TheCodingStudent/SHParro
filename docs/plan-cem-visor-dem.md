@@ -25,16 +25,16 @@ Resueltos los 5 hechos; resultados que guían el resto:
 4. **LiDAR `_b.zip`:** **sin** `Access-Control-Allow-Origin`; soporta `Range` (206); ~5 MB. `fetch` del navegador no puede leer los bytes ⇒ ruta stream en JARVIS. Prefijo real: `.../1_10_000/lidar/Superficie_ASCII/<upc>_b.zip` en host `www.inegi.org.mx`.
 5. **Handoff a ArMAPS:** la shell crea **un iframe por herramienta y lo reutiliza**, y enruta por `#tool=<id>` sin pasar parámetros al iframe. Todas las herramientas son **mismo origen**. Mecanismo: la CEM escribe el encargo (bbox + cobertura) en `sessionStorage`, navega `parent.location.hash = "tool=armaps"`, y emite por `BroadcastChannel` para el caso en que ArMAPS ya esté abierto (su iframe no se recarga). ArMAPS lee el encargo al cargar y al recibir el mensaje, y lo limpia tras consumirlo.
 
-## Fase 1: visor con WCS (GeoTIFF)
+## Fase 1: visor con WCS ✅ (2026-12-07)
 
-- **`core/dem.js`:** pide el WCS para un bbox a una resolución, lee el GeoTIFF (geotiff.js), aplica nodata (transparente), colorea con una rampa hipsométrica estirada al min/max de la vista, y muestrea elevación por lat/lon. El valor al pasar el mouse en CDMX **debe coincidir** con la consulta por punto (2229 m).
-- **Proyección (la trampa principal):** un raster 4326 puesto con `L.imageOverlay` se estira en Web Mercator; a escala estatal/nacional (14–32° N) el color se despega del mapa base y del cursor. Se corrige pidiendo el WCS en **EPSG:3857** (si el sondeo 1 confirma reproyección) o remapeando filas a un lienzo 3857. Muestrear la elevación en la misma retícula que se dibuja. Probar alineación a zoom amplio contra una costa o el borde de cobertura, no solo en CDMX.
-- **Petición:** bbox del mapa; ancho/alto desde el tamaño en píxeles del mapa, tope ~1024; cobertura elegida automáticamente por metros/pixel (selector "Auto / 15 / 30 / …"); mostrar la resolución usada junto al dato.
-- **Pan/zoom:** `moveend` con debounce; `AbortController` + id de petición para que una respuesta vieja no pise a una nueva; estado "cargando"; revocar el blob URL anterior.
-- **Leyenda** con números (min/max de la vista). Cargar la skill `dataviz` antes de elegir la rampa y la leyenda.
-- **Móvil/táctil:** a 390 px, tocar deja un pin con elevación y coordenadas (la guía prohíbe depender del hover). El dato va con `aria-live="off"` como las coordenadas de ArMAPS.
-- **Leaflet en pestaña oculta:** un mapa creado oculto mide 0×0 → `map.invalidateSize()` desde el `onChange` de `initTabs`. Si se dibuja en canvas/SVG, llevar el arreglo `max-width: none` (idealmente regla compartida `.leaflet-container canvas, .leaflet-container svg`).
-- Verificar **píxeles** (color bajo el cursor + captura), no solo cajas.
+Pestaña "Visor de relieve" (primera, por defecto) con mini-mapa Leaflet. Lógica común en `assets/js/core/dem.js` (petición WCS en 3857, lectura GeoTIFF, nodata, rampa hipsométrica, muestreo). `tools/cem-elevation/viewer.js` arma el mapa, el overlay de color, la lectura al pasar el mouse/tocar, la leyenda y los controles (resolución Auto/15…120, opacidad, "Mandar a ArMAPS"). Basemap Esri Light Gray (sin clave; CARTO ahora pide API key). Pan/zoom con `moveend` debounced + `AbortController`; `invalidateSize()` al mostrar la pestaña.
+
+Verificado en navegador (Edge headless, caché off, 1280 y 390 px):
+- El overlay **pinta** (100 % de píxeles opacos sobre tierra; colores de la rampa), no solo "está en el DOM".
+- **La lectura al hacer clic en CDMX = 2,229.0 m, idéntica a la consulta por punto** (requisito del plan). En móvil, tocar deja pin con elevación/coordenadas.
+- La reproyección en 3857 (fase 0) evita la trampa: overlay alineado a ejes, sin remapeo en el navegador. El tamaño del overlay es el natural (900 px), sin encogerse por `base.css` (regla `#demMap img,canvas,svg { max-width:none }`).
+
+Pendiente de la fase 4: capturas de alineación a **zoom amplio** (nacional/costa), no solo CDMX.
 
 ## Fase 2: mandar a ArMAPS (capa WCS)
 
