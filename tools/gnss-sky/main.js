@@ -1,6 +1,6 @@
 /*
  * Cielo GNSS: where the GNSS satellites are, what the device's location sees, the DOP now
- * and over the next 24 h, GPS notices and space weather. Plan: docs/plan-satelites.md.
+ * and over the next 24 h, GPS notices and space weather.
  *
  * Location: the device's own GPS (so in Ciudad Juárez the phone computes for Ciudad Juárez).
  * Fallback: Chihuahua, Chihuahua, clearly labeled. "Desde JARVIS" repeats it for the server.

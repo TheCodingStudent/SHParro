@@ -2,7 +2,20 @@
  * RGNA (Red Geodésica Nacional Activa) de INEGI: stations, notes and IGS site logs.
  * The coordinate service allows CORS, so the browser queries it directly; rgna-snapshot.json is
  * the fallback when INEGI does not answer. Official coordinates: ITRF2008, epoch 2010.0 (GRS80).
- * Sources and how they were verified: docs/plan-rgna-armaps.md.
+ *
+ * Sources checked on 2026-12-07:
+ * - InfoC.do (POST accion=MuestraTodo): JSON with the 31 stations, CORS *. accion=ultimaActualizacion
+ *   gives the log date ("Archivos Log al 15 de octubre de 2024").
+ * - InfoC.do?idEstacion=<id>&accion=descargaTXT: IGS site log (DOMES, monument, equipment history).
+ *   Its "approximate position" is not the official coordinate and has no epoch.
+ * - muestraImagen.do?idEstacion=<id>&noimagen=1|2: two JPEG photos (~280 KB), loaded only with the panel.
+ * - rgna/start.do?llam=FechasEst&est=<code>: RINEX days. Needs the session cookie from llam=init, so
+ *   only JARVIS can ask for it (/api/inegi/rgna/estacion/{codigo}).
+ * - cale2026_itrf2008.pdf (updated 2026-01-13): retired stations ICMX and CULC, relocations,
+ *   cooperative stations and seismic notes. It lacks IGDL, which the service has.
+ * There is no WMS/WFS for the RGNA. The epoch ITRF2008 2010.0 is confirmed by the service footer, the
+ * PDF title and the Norma Técnica del Sistema Geodésico Nacional (2010). COL2 (~1 dm, 2022-09-19) and
+ * MEXI (~2 dm, 2010-04-04) moved in earthquakes; ICMX and INAY were readjusted in 2023-11 (subsidence).
  */
 
 export const RGNA_FRAME = "ITRF2008";

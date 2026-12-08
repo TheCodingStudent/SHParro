@@ -23,7 +23,7 @@ SHParro corre en el origen de JARVIS, y ese origen tiene `/api` **sin autenticac
 - Fixture malicioso en las pruebas (CDATA con `onerror` y `<script>`), verificando que no se ejecuta.
 
 ## Fase 1: completada (2026-12-07)
-`assets/js/core/zip.js` (lector ZIP por EOCD, binario, infla stored/deflate con DecompressionStream) y `assets/js/core/kml.js` (KML→GeoJSON: Point/LineString/Polygon con huecos/MultiGeometry, estilos aabbggrr, StyleMap par normal, namespaces por nombre local, decodificación UTF-8→windows-1252). tran-all quedó intacto. Ejemplo para el usuario en `docs/ejemplos/chihuahua.kml` (rectángulo sobre la ciudad de Chihuahua).
+`assets/js/core/zip.js` (lector ZIP por EOCD, binario, infla stored/deflate con DecompressionStream) y `assets/js/core/kml.js` (KML→GeoJSON: Point/LineString/Polygon con huecos/MultiGeometry, estilos aabbggrr, StyleMap par normal, namespaces por nombre local, decodificación UTF-8→windows-1252). tran-all quedó intacto.
 
 Probado en el navegador (no en Node: el parser usa DOMParser y DecompressionStream, que son APIs del navegador): KMZ con binario de firma PK falsa (no se corrompe), punto COL2 sin invertir lon/lat, polígono con hueco, StyleMap, ExtendedData, prefijo `kml:`, Latin-1, y el fixture malicioso no ejecuta nada (la neutralización con DOMParser text/html → textContent deja solo texto).
 
