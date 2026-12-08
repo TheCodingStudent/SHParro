@@ -15,7 +15,6 @@ import { hubAvailable, hubJson } from "../../assets/js/core/hub.js";
 initTheme();
 
 const WCS_URL = "https://gaia.inegi.org.mx/geoserver/cem30_workespace/wcs";
-const CHART_ENDPOINT = "https://www.inegi.org.mx/app/geo2/elevacionesmex/getF10KDescarga.do";
 const CHART_BASE = "https://www.inegi.org.mx/app/geo2/elevacionesmex/";
 const COVERAGES = { 15: "cem3_r15", 30: "cem3_r30", 60: "cem3_r60", 90: "cem3_r90", 120: "cem3_r120" };
 const BOUNDS = { south: 14.5, north: 32.75, west: -117.2, east: -86.7 };
@@ -77,21 +76,15 @@ function chartProduct(record) {
 }
 
 async function fetchCharts(params) {
-  if (await hubAvailable()) {
-    return hubJson("/inegi/cem/cartas", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ clave: params.cve, resolucion: params.res, modelo: params.mod })
-    });
+  // INEGI no permite CORS en este catálogo, así que solo funciona por el proxy de JARVIS.
+  if (!await hubAvailable()) {
+    throw new Error("El catálogo de cartas de INEGI necesita JARVIS (lo bloquea por CORS). Abre SHParro desde JARVIS para descargar cartas.");
   }
-  // Outside JARVIS: INEGI does not allow CORS here, so this usually fails in the browser.
-  const response = await fetch(CHART_ENDPOINT, {
+  return hubJson("/inegi/cem/cartas", {
     method: "POST",
-    headers: { "Content-Type": "application/x-www-form-urlencoded;charset=UTF-8" },
-    body: new URLSearchParams(params)
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ clave: params.cve, resolucion: params.res, modelo: params.mod })
   });
-  if (!response.ok) throw new Error(`INEGI respondió ${response.status}.`);
-  return response.json();
 }
 
 $("#chartForm").addEventListener("submit", async event => {
@@ -125,7 +118,8 @@ $("#chartForm").addEventListener("submit", async event => {
     list.hidden = false;
     setStatus(status, `${products.length} ${products.length === 1 ? "producto disponible" : "productos disponibles"} para ${code}.`, "success");
   } catch (error) {
-    render(status, html`${icon("x-circle")}<span>No se pudo consultar el catálogo: ${error.message} <a href="${CHART_BASE}" target="_blank" rel="noopener">Abrir el catálogo oficial de INEGI</a></span>`);
+    const detail = error instanceof TypeError ? "no se pudo conectar con JARVIS" : error.message;
+    render(status, html`${icon("x-circle")}<span>${detail} <a href="${CHART_BASE}" target="_blank" rel="noopener">Abrir el catálogo oficial de INEGI</a></span>`);
     status.dataset.tone = "danger";
   } finally {
     setBusy($("#findChart"), false);
@@ -247,3 +241,4 @@ $("#copyBatch").addEventListener("click", async event => {
 $("#downloadCsv").addEventListener("click", () => downloadCsv(batchTable(), "consultas_cem.csv"));
 
 initTabs($("#sourceTabs"));
+hubAvailable().then(available => { $("#chartHubNotice").hidden = available; });
