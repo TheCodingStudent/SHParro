@@ -178,7 +178,7 @@ function disableLayer(id) {
   if (!entry) return;
   const layer = layersById.get(id);
   window.clearTimeout(entry.retry);
-  map.removeLayer(entry.leaflet);
+  if (entry.leaflet) map.removeLayer(entry.leaflet); // un DEM puede seguir descargando (leaflet aún null)
   if (layer.kind === "rgna") forgetRgnaMarkers(entry.leaflet);
   active.delete(id);
   if (layer.kind === "file" || layer.kind === "dem") { layersById.delete(id); renderActive(); return; } // no están en el catálogo
@@ -355,7 +355,7 @@ on($("#catalog"), "change", "input[data-layer-id]", (event, input) => {
 on($("#activeList"), "click", "[data-remove-layer]", (event, button) => disableLayer(button.dataset.removeLayer));
 $("#opacity").addEventListener("input", event => {
   overlayOpacity = Number(event.target.value);
-  active.forEach(entry => entry.leaflet.setOpacity?.(overlayOpacity)); // RGNA points keep full opacity
+  active.forEach(entry => entry.leaflet?.setOpacity?.(overlayOpacity)); // RGNA points keep full opacity; DEM cargando aún sin leaflet
 });
 
 /* ---------- RGNA stations ---------- */

@@ -51,7 +51,10 @@ async function queryElevation(lat, lon, resolution) {
   const col = Math.max(0, Math.min(width - 1, Math.floor((lon - minX) / (maxX - minX) * width)));
   const row = Math.max(0, Math.min(height - 1, Math.floor((maxY - lat) / (maxY - minY) * height)));
   const elevation = Number(raster[0][row * width + col]);
-  if (!Number.isFinite(elevation) || elevation <= -32768) throw new Error("El punto no contiene una elevación válida.");
+  const nodata = Number(image.getGDALNoData?.()); // nodata real del CEM = 32767 (no -32768)
+  if (!Number.isFinite(elevation) || elevation === 32767 || elevation === nodata || elevation <= -32768) {
+    throw new Error("El punto no contiene una elevación válida.");
+  }
   return elevation;
 }
 
