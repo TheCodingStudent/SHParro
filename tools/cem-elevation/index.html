@@ -47,6 +47,9 @@
           <p class="sp-card__subtitle">Mapa de color del CEM nacional. Pasa el mouse (o toca, en móvil) para ver elevación y coordenadas.</p>
         </div>
         <div class="sp-toolbar">
+          <button class="sp-btn sp-btn--sm" id="locateMe" type="button" title="Centrar el visor en tu ubicación y ver su elevación">
+            <svg class="sp-icon" aria-hidden="true"><use href="../../assets/icons.svg#i-locate"/></svg>Mi ubicación
+          </button>
           <label class="sp-field cem-inline-field">Resolución
             <select class="sp-select" id="demResolution">
               <option value="auto" selected>Auto</option>
@@ -65,6 +68,9 @@
           </button>
           <button class="sp-btn sp-btn--sm" id="sendToArmaps" type="button">
             <svg class="sp-icon" aria-hidden="true"><use href="../../assets/icons.svg#i-external"/></svg>Mandar a ArMAPS
+          </button>
+          <button class="sp-btn sp-btn--sm sp-btn--ghost" id="clearCartaCache" type="button" hidden>
+            <svg class="sp-icon" aria-hidden="true"><use href="../../assets/icons.svg#i-trash"/></svg><span id="clearCartaCacheLabel">Borrar caché</span>
           </button>
         </div>
       </div>

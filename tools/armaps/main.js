@@ -14,6 +14,7 @@ import { createStationPanel } from "./station-panel.js";
 import { readGeoFile } from "./files.js";
 import { fetchDem, paintDem, sampleDem, x3857ToLon, y3857ToLat, DEM_HANDOFF_KEY, DEM_CHANNEL } from "../../assets/js/core/dem.js";
 import { readBilZip } from "../../assets/js/core/bil.js";
+import { fetchCartaBytes, isCached } from "../../assets/js/core/carta-cache.js";
 
 initTheme();
 
@@ -337,16 +338,15 @@ async function addDemLayer({ bbox3857, resolution }) {
 /** Carta LiDAR 5 m mandada desde el CEM: se descarga por JARVIS, se lee el BIL y se pinta. */
 async function addCartaLayer({ clave, resolucion = "5", modelo = "S" }) {
   if (!clave) return;
-  if (!await hubAvailable()) { toast("Las cartas de 5 m necesitan JARVIS (INEGI las bloquea por CORS).", { tone: "warning", timeout: 6000 }); return; }
+  if (!await isCached({ clave, resolucion, modelo }) && !await hubAvailable()) { toast("Las cartas de 5 m necesitan JARVIS (INEGI las bloquea por CORS).", { tone: "warning", timeout: 6000 }); return; }
   const id = `dem-${++demSeq}`;
   const entry = { leaflet: null, state: "loading", bounds: null, dem: null };
   active.set(id, entry);
   layersById.set(id, { id, title: `Carta CEM ${resolucion} m · ${clave}`, kind: "dem", source: "Relieve", group: "CEM" });
   renderActive();
   try {
-    const response = await fetch(hubUrl(`/inegi/cem/lidar?clave=${encodeURIComponent(clave)}&resolucion=${resolucion}&modelo=${modelo}`));
-    if (!response.ok) throw new Error(`JARVIS respondió ${response.status}.`);
-    const carta = await readBilZip(new Uint8Array(await response.arrayBuffer()));
+    const { bytes } = await fetchCartaBytes({ clave, resolucion, modelo });
+    const carta = await readBilZip(bytes);
     if (active.get(id) !== entry) return;
     const [minX, minY, maxX, maxY] = carta.bbox3857;
     const bounds = L.latLngBounds([y3857ToLat(minY), x3857ToLon(minX)], [y3857ToLat(maxY), x3857ToLon(maxX)]);

@@ -6,7 +6,9 @@
 import { $, html, render } from "../../assets/js/core/dom.js";
 import { setStatus, toast } from "../../assets/js/core/ui.js";
 import { formatNumber, fixed } from "../../assets/js/core/format.js";
-import { hubAvailable, hubUrl } from "../../assets/js/core/hub.js";
+import { hubAvailable } from "../../assets/js/core/hub.js";
+import { zoneForLongitude, geographicToUtm } from "../../assets/js/core/geodesy.js";
+import { fetchCartaBytes, isCached, cartaKey, cacheUsage, clearCartaCache } from "../../assets/js/core/carta-cache.js";
 import {
   fetchDem, paintDem, sampleDem, clampBbox3857, coverageForResolution,
   lonLatTo3857, x3857ToLon, y3857ToLat, hypsoGradientCss, DEM_HANDOFF_KEY, DEM_CHANNEL
@@ -51,11 +53,23 @@ export function initViewer() {
     return dem ? sampleDem(dem, lat, lon) : null;
   }
 
+  function utmText(lat, lon) {
+    try {
+      const zone = zoneForLongitude(lon);
+      const { easting, northing } = geographicToUtm(lat, lon, zone);
+      return `UTM ${zone} · ${formatNumber(easting, 0)} E · ${formatNumber(northing, 0)} N`;
+    } catch { return ""; }
+  }
+
   function showReadout(lat, lon, { pinned = false } = {}) {
     const elev = sampleHere(lat, lon);
+    const here = pinned && located && located.lat === lat && located.lon === lon;
+    const utm = pinned ? utmText(lat, lon) : "";
     render($("#demReadout"), html`
       <span class="cem-readout__elev">${elev === null ? "—" : html`${formatNumber(elev, 1, 1)} <small>m</small>`}</span>
-      <span class="cem-readout__coord">${fixed(lat, 5)}, ${fixed(lon, 5)}</span>`);
+      <span class="cem-readout__coord">${fixed(lat, 5)}, ${fixed(lon, 5)}</span>
+      ${utm ? html`<span class="cem-readout__coord">${utm}</span>` : ""}
+      ${here ? html`<span class="cem-readout__here">Mi ubicación · ±${formatNumber(located.accuracy, 0)} m</span>` : ""}`);
     $("#demReadout").classList.toggle("is-pinned", pinned);
   }
 
@@ -176,32 +190,94 @@ export function initViewer() {
     }
   }
 
-  // Caché de sesión: una carta ya leída no se vuelve a descargar ("si no está descargado ya").
-  const cartaCache = new Map();
+  // Cartas ya leídas en esta página (evita volver a leer el BIL); los bytes quedan además en
+  // IndexedDB (core/carta-cache.js), compartidos con ArMAPS y entre sesiones.
+  const cartaMemo = new Map();
 
-  /** Descarga la carta por JARVIS (INEGI bloquea CORS) y la muestra; la reusa si ya se leyó. */
+  /** Muestra la carta: de memoria, de la caché del dispositivo o descargándola por JARVIS. */
   async function loadCartaFromHub({ clave, resolucion = "5", modelo = "S" }) {
-    const key = `${clave}|${resolucion}|${modelo}`;
-    const cached = cartaCache.get(key);
-    if (cached) { showCarta(cached, { clave, resolucion, modelo }); return; }
-    if (!await hubAvailable()) {
+    const meta = { clave, resolucion, modelo };
+    const key = cartaKey(meta);
+    const memo = cartaMemo.get(key);
+    if (memo) { showCarta(memo, meta); return; }
+    const cached = await isCached(meta);
+    if (!cached && !await hubAvailable()) {
       setStatus($("#viewerStatus"), "Las cartas de 5 m se descargan por JARVIS (INEGI las bloquea por CORS). Abre SHParro desde JARVIS, o carga un _b.zip local.", "warning");
       return;
     }
-    setStatus($("#viewerStatus"), `Descargando la carta ${clave} de 5 m…`, "busy");
+    setStatus($("#viewerStatus"), cached ? `Abriendo la carta ${clave} guardada en este dispositivo…` : `Descargando la carta ${clave} de 5 m…`, "busy");
     try {
-      const url = hubUrl(`/inegi/cem/lidar?clave=${encodeURIComponent(clave)}&resolucion=${resolucion}&modelo=${modelo}`);
-      const response = await fetch(url);
-      if (!response.ok) throw new Error(`JARVIS respondió ${response.status}.`);
+      const { bytes } = await fetchCartaBytes(meta);
       setStatus($("#viewerStatus"), "Leyendo la carta de 5 m…", "busy");
-      const cartaDem = await readBilZip(new Uint8Array(await response.arrayBuffer()));
-      cartaCache.set(key, cartaDem);
-      showCarta(cartaDem, { clave, resolucion, modelo });
+      const cartaDem = await readBilZip(bytes);
+      cartaMemo.set(key, cartaDem);
+      showCarta(cartaDem, meta);
+      updateCacheButton();
     } catch (error) {
       const detail = error instanceof TypeError ? "no se pudo conectar con JARVIS" : error.message;
       setStatus($("#viewerStatus"), `No se pudo descargar la carta: ${detail}`, "danger");
     }
   }
+
+  /* ---------- Caché de cartas en el dispositivo ---------- */
+
+  async function updateCacheButton() {
+    const button = $("#clearCartaCache");
+    const usage = await cacheUsage();
+    button.hidden = !usage?.count;
+    if (!usage?.count) return;
+    const mb = formatNumber(usage.bytes / 1048576, 1, 1);
+    button.title = `${usage.count} ${usage.count === 1 ? "carta guardada" : "cartas guardadas"} en este dispositivo (${mb} MB). Se comparten con ArMAPS.`;
+    render($("#clearCartaCacheLabel"), html`Borrar caché (${usage.count} · ${mb} MB)`);
+  }
+
+  $("#clearCartaCache").addEventListener("click", async () => {
+    try {
+      await clearCartaCache();
+      cartaMemo.clear();
+      toast("Se borraron las cartas guardadas en este dispositivo.", { tone: "success" });
+    } catch {
+      toast("No se pudo borrar la caché de cartas.", { tone: "danger" });
+    }
+    updateCacheButton();
+  });
+  updateCacheButton();
+
+  /* ---------- Mi ubicación ---------- */
+
+  let accuracyCircle = null;
+  let located = null; // { lat, lon, accuracy } de la última ubicación, para el readout
+
+  $("#locateMe").addEventListener("click", () => {
+    const button = $("#locateMe");
+    if (!navigator.geolocation) { toast("Este navegador no admite geolocalización.", { tone: "danger" }); return; }
+    button.disabled = true;
+    button.setAttribute("aria-busy", "true");
+    setStatus($("#viewerStatus"), "Obteniendo tu ubicación…", "busy");
+    navigator.geolocation.getCurrentPosition(position => {
+      button.disabled = false;
+      button.removeAttribute("aria-busy");
+      const { latitude: lat, longitude: lon, accuracy } = position.coords;
+      located = { lat, lon, accuracy };
+      const latlng = L.latLng(lat, lon);
+      accuracyCircle?.remove();
+      accuracyCircle = L.circle(latlng, { radius: accuracy, color: "#1a6636", fillColor: "#1a6636", fillOpacity: 0.1, weight: 1, interactive: false }).addTo(map);
+      // Si hay una carta abierta y la ubicación cae fuera, vuelve al CEM nacional.
+      if (mode === "carta" && carta && carta.sample(lat, lon) === null) backToNational();
+      map.setView(latlng, Math.max(map.getZoom(), 14));
+      dropPin(latlng);
+      setStatus($("#viewerStatus"), `Tu ubicación, con precisión aproximada de ${formatNumber(accuracy, 0)} m. La elevación sale del ${mode === "carta" ? "modelo de la carta" : "CEM"}, no del GPS.`, "success");
+    }, error => {
+      button.disabled = false;
+      button.removeAttribute("aria-busy");
+      const messages = {
+        1: "Permiso de ubicación denegado. Actívalo en la configuración del navegador.",
+        2: "No fue posible obtener la ubicación del dispositivo.",
+        3: "Se agotó el tiempo para obtener la ubicación."
+      };
+      setStatus($("#viewerStatus"), messages[error.code] || "No se pudo obtener la ubicación.", "danger");
+    }, { enableHighAccuracy: true, timeout: 15000, maximumAge: 30000 });
+  });
 
   /* ---------- Controles ---------- */
 

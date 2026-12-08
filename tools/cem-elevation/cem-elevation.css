@@ -1,4 +1,4 @@
-﻿/* CEM: layout only. Components come from assets/css/components.css. */
+/* CEM: layout only. Components come from assets/css/components.css. */
 
 /* Three fields and the action share one row on desktop; the action keeps its own column. */
 .cem-form {
@@ -65,6 +65,7 @@
 .cem-readout__elev small { font-size: var(--fs-sm); font-weight: 500; color: var(--text-3); }
 .cem-readout__coord { font-family: var(--font-mono); font-size: var(--fs-xs); color: var(--text-3); }
 .cem-readout.is-pinned { border-color: var(--accent); }
+.cem-readout__here { font-size: var(--fs-xs); font-weight: 600; color: var(--accent); }
 
 .cem-legend {
   position: absolute;
