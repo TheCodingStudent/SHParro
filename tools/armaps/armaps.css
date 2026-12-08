@@ -279,6 +279,10 @@ body { overflow: hidden; }
 
 /* ---------- Mis archivos (KMZ/KML) ---------- */
 
+/* base.css pone svg { max-width: 100% } y encogería el SVG de vectores de Leaflet en un pane propio
+   (Leaflet solo anula esto para su overlay-pane). Sin esto, los polígonos/líneas cargados no se pintan. */
+.leaflet-pane svg { max-width: none; max-height: none; }
+
 .am-files { padding-bottom: var(--sp-4); border-bottom: 1px solid var(--border); }
 .am-files__drop { gap: 2px; padding: var(--sp-3); font-size: var(--fs-xs); text-align: center; }
 .am-files__drop span { color: var(--text-3); }
