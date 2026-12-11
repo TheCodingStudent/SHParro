@@ -1,6 +1,6 @@
 # Plan: medir distancia y perfil de terreno en ArMAPS
 
-Fecha: 2026-12-10 · Estado: **en curso**. Fases 1 a 5 completadas · Rama: `armaps-perfil`
+Fecha: 2026-12-10 · Estado: **completado** (fases 1 a 6) · Rama: `armaps-perfil`
 
 Dos herramientas de consulta nuevas en ArMAPS:
 
@@ -87,8 +87,8 @@ Toque en el perfil: tocar o arrastrar en horizontal mueve el tracker (el desplaz
 
 Probado con puppeteer: arrastre táctil a 390 px (tracker en perfil y planta), plegado a 1280 (panel 58 px, la interfaz baja con él) y arrastre de un PI (2,617.37 → 2,142.81 m, se vuelve a pedir el perfil al soltar). Sin probar: carta 5 m (requiere JARVIS).
 
-### Fase 6: documentación y verificación
-`checklist-regresion.md`, `project-context.md`, `README.md`, y la sección "Gráficas" de `design-guide.md` con las decisiones nuevas (perfil con relleno, exageración rotulada, tracker de cursor vertical sincronizado con el mapa).
+### Fase 6: completada (2026-12-10)
+`checklist-regresion.md` (Medir y Perfil), `project-context.md` (módulos y zonas), `README.md` y la sección "Gráficas" de `design-guide.md` (excepción de viewBox en píxeles, relleno, `V n×`, tracker en dos sentidos).
 
 ## Riesgos
 
