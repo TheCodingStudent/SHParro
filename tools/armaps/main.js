@@ -15,6 +15,8 @@ import { readGeoFile } from "./files.js";
 import { fetchDem, paintDem, sampleDem, x3857ToLon, y3857ToLat, DEM_HANDOFF_KEY, DEM_CHANNEL } from "../../assets/js/core/dem.js";
 import { readBilZip } from "../../assets/js/core/bil.js";
 import { fetchCartaBytes, isCached } from "../../assets/js/core/carta-cache.js";
+import { createMeasureTool } from "./measure.js";
+import { createProfileTool } from "./profile.js";
 
 initTheme();
 
@@ -34,6 +36,7 @@ if (MOBILE.matches) map.setView(MOBILE_MEXICO_CENTER, 5.25, { animate: false });
 map.createPane("overlays").style.zIndex = 450;
 map.createPane("userFiles").style.zIndex = 460; // archivos del usuario, sobre los WMS
 map.createPane("dem").style.zIndex = 420;        // relieve del CEM, debajo de los WMS y los archivos
+map.createPane("tools").style.zIndex = 620;      // trazos de medir/perfil, sobre los marcadores
 map.getPane("dem").style.pointerEvents = "none";
 L.control.scale({ imperial: false, position: "bottomleft" }).addTo(map);
 
@@ -180,6 +183,7 @@ function disableLayer(id) {
   if (!entry) return;
   const layer = layersById.get(id);
   window.clearTimeout(entry.retry);
+  if (typeof entry.dem?.sample === "function") window.setTimeout(() => demsChanged()); // el perfil puede cambiar de fuente
   if (entry.leaflet) map.removeLayer(entry.leaflet); // un DEM puede seguir descargando (leaflet aún null)
   if (layer.kind === "rgna") forgetRgnaMarkers(entry.leaflet);
   active.delete(id);
@@ -238,11 +242,13 @@ function revealBounds(bounds) {
   if (MOBILE.matches) setPanel(false);
   const panel = $("#layersPanel");
   const options = { duration: 0.8, maxZoom: 15, padding: [40, 40] };
-  // Si el panel está abierto en escritorio, reserva su ancho real a la izquierda para que el dato no quede tapado.
-  if (!MOBILE.matches && !panel.hidden) {
-    const reservado = Math.min(panel.getBoundingClientRect().right + 12, map.getSize().x - 120);
+  // Si el panel o el perfil están abiertos en escritorio, reserva su tamaño real para que el dato no quede tapado.
+  const profile = $("#profilePanel");
+  if (!MOBILE.matches && (!panel.hidden || !profile.hidden)) {
+    const reservado = panel.hidden ? 40 : Math.min(panel.getBoundingClientRect().right + 12, map.getSize().x - 120);
+    const abajo = profile.hidden ? 40 : Math.min(map.getSize().y - profile.getBoundingClientRect().top + 24, map.getSize().y - 120);
     options.paddingTopLeft = [reservado, 40];
-    options.paddingBottomRight = [40, 40];
+    options.paddingBottomRight = [40, abajo];
     delete options.padding;
   }
   map.flyToBounds(bounds, options);
@@ -335,6 +341,9 @@ async function addDemLayer({ bbox3857, resolution }) {
   }
 }
 
+/** Aviso a la herramienta de perfil cuando se carga o quita una carta de 5 m (se asigna abajo). */
+let demsChanged = () => {};
+
 /** Carta LiDAR 5 m mandada desde el CEM: se descarga por JARVIS, se lee el BIL y se pinta. */
 async function addCartaLayer({ clave, resolucion = "5", modelo = "S" }) {
   if (!clave) return;
@@ -355,6 +364,7 @@ async function addCartaLayer({ clave, resolucion = "5", modelo = "S" }) {
     entry.bounds = bounds;
     entry.dem = carta;
     renderActive();
+    demsChanged();
     revealBounds(bounds);
     toast(`Carta ${clave} de 5 m en el mapa; pasa el mouse para ver la elevación.`, { tone: "success" });
   } catch (error) {
@@ -475,7 +485,7 @@ function highlightStation(code) {
 const stationPanel = createStationPanel($("#stationPanel"), {
   onOpen: () => {
     setBasemapMenu(false);
-    if (MOBILE.matches) setPanel(false);
+    if (MOBILE.matches) { setPanel(false); measureTool.deactivate(); profileTool.deactivate(); }
   },
   onClose: () => highlightStation(null),
   // INEGI's RINEX portal needs a session cookie: only the JARVIS API can ask it (null outside JARVIS).
@@ -605,7 +615,7 @@ function setPanel(open) {
   $("#togglePanel").setAttribute("aria-expanded", String(open));
   if (open) {
     setBasemapMenu(false);
-    if (MOBILE.matches) stationPanel.close();
+    if (MOBILE.matches) { stationPanel.close(); measureTool.deactivate(); profileTool.deactivate(); }
     if (!MOBILE.matches) $("#layerSearch").focus({ preventScroll: true });
   }
 }
@@ -744,6 +754,31 @@ map.on("mouseout", () => showCoordinates(map.getCenter()));
 const syncStationLabels = () => $("#map").classList.toggle("am-show-labels", map.getZoom() >= 7);
 map.on("zoomend", syncStationLabels);
 
+/* ---------- Herramientas de consulta: medir y perfil (una a la vez) ---------- */
+
+function beforeTool(other) {
+  other.deactivate();
+  setBasemapMenu(false);
+  if (MOBILE.matches) { setPanel(false); stationPanel.close(); }
+}
+const measureTool = createMeasureTool(map, {
+  card: $("#measureCard"),
+  button: $("#measureTool"),
+  color: accentColor(),
+  onActivate: () => beforeTool(profileTool)
+});
+const profileTool = createProfileTool(map, {
+  card: $("#profileCard"),
+  button: $("#profileTool"),
+  panel: $("#profilePanel"),
+  getDems: () => [...active.entries()].filter(([id, entry]) => layersById.get(id)?.kind === "dem" && entry.dem).map(([, entry]) => entry.dem).reverse(),
+  color: accentColor(),
+  onActivate: () => beforeTool(measureTool)
+});
+demsChanged = () => profileTool.refresh();
+$("#measureTool").addEventListener("click", () => measureTool.toggle());
+$("#profileTool").addEventListener("click", () => profileTool.toggle());
+
 /* ---------- Dismiss popovers ---------- */
 
 document.addEventListener("pointerdown", event => {
@@ -752,6 +787,8 @@ document.addEventListener("pointerdown", event => {
 });
 document.addEventListener("keydown", event => {
   if (event.key !== "Escape") return;
+  if (measureTool.open) { measureTool.escape(); return; }
+  if (profileTool.open) { profileTool.escape(); return; }
   setBasemapMenu(false);
   closePlaceResults();
   if (stationPanel.isOpen()) stationPanel.close();

@@ -73,6 +73,12 @@ Inventario de lo que cada herramienta debe seguir haciendo después de cualquier
 - [ ] KMZ con GroundOverlay o NetworkLink: aviso de que no se dibuja, sin romper el resto.
 - [ ] En iOS, el selector permite elegir KMZ (requiere los MIME en `accept`; probar en el iPhone).
 - [ ] **Relieve del CEM** mandado desde la herramienta CEM: aparece como capa "Relieve/Carta CEM" en pane propio (bajo los WMS y los archivos), con elevación bajo el cursor en la barra de coordenadas; "ir a", quitar y opacidad funcionan aun mientras carga (no rompe).
+- [ ] **Medir distancia** (regla): clic/toque pone vértices, doble clic sobre el último o «Terminar» cierra; rótulo por tramo y total geodésico GRS80 (m o km); Deshacer, Continuar, Copiar (TSV por tramo), borrar. `Escape` termina y luego cierra; la línea queda en el mapa. Medir y Perfil se excluyen entre sí.
+- [ ] **Perfil de terreno**: el alineamiento (solo tangentes, cuadrícula UTM de la zona del primer PI) muestra cadenamientos `0+000` perpendiculares al eje, nunca de cabeza, con intervalo automático por zoom (10, 20, 50, 100, 200, 500, 1000 m) o fijo; el final lleva su cadenamiento exacto (`2+617.37`). Aviso si sale de la zona UTM.
+- [ ] Al terminar el trazo aparece el panel inferior con la fuente ("Carta LiDAR 5 m" si una carta cargada cubre toda la línea; si no, "CEM 15 m (WCS INEGI)", o 30/60 m con aviso en líneas muy largas), estadísticas (longitud, mín./máx., desnivel, ascenso/descenso, pendiente máx.), rejilla, cadenamientos del eje X (el intervalo fijo de la planta, o en Auto uno según la longitud), PI rayados y `V n×`.
+- [ ] Exageración Auto (ajusta el relieve) o 1/2/5/10/20× (si no cabe, la gráfica crece y se desplaza en vertical). CSV con cadenamiento, distancia, E/N, zona, lat/lon y elevación. Plegar el panel baja coordenadas, leyenda y escala con él.
+- [ ] Station tracker: cerca del eje en planta (≤ 24 px) muestra `Est. · Desv. Der./Izq. · Elev.` y mueve el cursor del perfil; sobre el perfil mueve el punto en planta. En táctil, tocar o arrastrar en horizontal sobre el perfil lo mueve.
+- [ ] Arrastrar un PI recalcula longitud, cadenamientos y perfil al soltar; cargar o quitar una carta 5 m vuelve a pedir el perfil. Sin datos (fuera del CEM) muestra huecos y el aviso.
 
 ## Notas de campo (`field-notes`)
 
