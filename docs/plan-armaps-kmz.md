@@ -34,7 +34,7 @@ Probado en el navegador: KMZ (con binario de firma PK falsa) y KML; z-order corr
 
 ## Fase 3: documentación y verificación
 
-- `checklist-regresion.md` (sección ArMAPS: carga de archivos), `project-context.md` (zip.js/kml.js, pane userFiles, nota de seguridad), `README.md`.
+- `checklist-regresion.md` (sección ArMAPS: carga de archivos), `CLAUDE.md` (zip.js/kml.js, pane userFiles, nota de seguridad), `README.md`.
 - **Pendiente manual:** selector de archivos en iOS Safari puede atenuar los KMZ si falta el MIME; probarlo en el iPhone (puppeteer no lo cubre), como la nota de RINEX.
 
 ## Riesgos

@@ -11,10 +11,35 @@
   <style>
     .catalog-section { display: grid; gap: var(--sp-3); }
     .catalog-section > h2 { font-size: var(--fs-xl); }
+    .catalog-section > p { color: var(--text-2); max-width: 75ch; }
     .catalog-section code { color: var(--accent-text); font-size: var(--fs-xs); }
+    .catalog-nav { display: flex; flex-wrap: wrap; gap: var(--sp-1) var(--sp-3); font-size: var(--fs-sm); }
     .swatches { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: var(--sp-2); }
     .swatch { display: grid; gap: 4px; padding: var(--sp-3); border: 1px solid var(--border); border-radius: var(--r-md); background: var(--surface); font-size: var(--fs-xs); }
     .swatch span { height: 36px; border-radius: var(--r-sm); border: 1px solid var(--border); }
+    .type-scale { display: grid; gap: var(--sp-2); }
+    .type-scale div { display: flex; align-items: baseline; gap: var(--sp-3); min-width: 0; }
+    .type-scale code { flex: none; width: 92px; }
+    .shapes { display: grid; grid-template-columns: repeat(auto-fill, minmax(130px, 1fr)); gap: var(--sp-3); }
+    .shape { display: grid; place-items: center; height: 80px; border: 1px solid var(--border); background: var(--surface); font-size: var(--fs-xs); }
+    .icons { display: grid; grid-template-columns: repeat(auto-fill, minmax(104px, 1fr)); gap: var(--sp-2); }
+    .icons div { display: grid; justify-items: center; gap: 6px; padding: var(--sp-2); border-radius: var(--r-md); background: var(--surface-2); font-size: var(--fs-2xs); color: var(--text-2); overflow-wrap: anywhere; text-align: center; }
+    .icons .sp-icon { width: 20px; height: 20px; color: var(--text); }
+    .demo-chart svg { display: block; width: 100%; max-width: 600px; height: auto; }
+    .demo-chart .band--good { fill: var(--success-soft); }
+    .demo-chart .band--fair { fill: var(--warning-soft); }
+    .demo-chart .band--bad { fill: var(--danger-soft); }
+    .demo-chart .band-label { fill: var(--text-2); font-size: 11px; }
+    .demo-chart .tick { fill: var(--text-3); font-size: 11px; font-family: var(--font-mono); }
+    .demo-chart .grid { stroke: var(--border); stroke-width: 1; }
+    .demo-chart .bar { fill: var(--accent); }
+    .demo-chart .bar--forecast { fill: url(#demoHatch); stroke: var(--accent); stroke-width: 1; }
+    .demo-chart .hatch { stroke: var(--accent); stroke-width: 2; }
+    .demo-chart .cursor { stroke: var(--text); stroke-width: 1; stroke-dasharray: 3 3; }
+    .demo-chart .forecast-label { fill: var(--text-2); font-size: 11px; }
+    .demo-chart__tip { min-height: 1.5em; color: var(--text-2); font-size: var(--fs-sm); }
+    .gnss-legend { display: flex; flex-wrap: wrap; gap: var(--sp-4); padding: var(--sp-4); border-radius: var(--r-md); background: #0b1020; color: #e8ecf5; font-size: var(--fs-sm); }
+    .gnss-legend span { display: inline-flex; align-items: center; gap: 6px; }
   </style>
 </head>
 <body>
@@ -23,7 +48,7 @@
       <div class="sp-page-header__text">
         <span class="sp-eyebrow">SHParro / Sistema de diseño</span>
         <h1>Componentes</h1>
-        <p class="sp-lead">Catálogo vivo de los widgets <code>sp-*</code>. Define tokens en <code>assets/css/tokens.css</code> y componentes en <code>assets/css/components.css</code>. Consulta la <a href="design-guide.md">guía de diseño</a> para las reglas de uso.</p>
+        <p class="sp-lead">Catálogo vivo de los widgets <code>sp-*</code>. Los tokens están en <code>assets/css/tokens.css</code> y los componentes en <code>assets/css/components.css</code>. Las reglas de uso, en la <a href="design-guide.md">guía de diseño</a>.</p>
       </div>
       <div class="sp-tabs" role="group" aria-label="Tema">
         <button class="sp-tab" type="button" data-theme-choice="auto">Auto</button>
@@ -32,13 +57,89 @@
       </div>
     </header>
 
-    <section class="catalog-section">
+    <nav class="catalog-nav" aria-label="Secciones">
+      <a href="#color">Color</a><a href="#tipografia">Tipografía</a><a href="#forma">Forma</a><a href="#iconos">Iconos</a>
+      <a href="#tarjeta">Tarjeta</a><a href="#botones">Botones</a><a href="#campos">Campos</a><a href="#pestanas">Pestañas</a>
+      <a href="#estados">Estados</a><a href="#tablas">Tablas</a><a href="#resultado">Resultado</a><a href="#archivos">Archivos</a>
+      <a href="#despliegue">Despliegue</a><a href="#graficas">Gráficas</a><a href="#dialogos">Diálogos</a>
+    </nav>
+
+    <section class="catalog-section" id="color">
       <h2>Color</h2>
+      <p>Todo texto sobre fondo supera 4.5:1 en ambos temas. Translucidez (<code>--glass</code>) solo sobre el mapa.</p>
       <div class="swatches" id="swatches"></div>
     </section>
 
-    <section class="catalog-section">
+    <section class="catalog-section" id="tipografia">
+      <h2>Tipografía</h2>
+      <div class="sp-card">
+        <div class="type-scale" id="typeScale"></div>
+        <p class="sp-muted">Coordenadas, números y claves van en <code>--font-mono</code> con cifras tabulares: <span style="font-family: var(--font-mono); font-variant-numeric: tabular-nums">2 345 678.120 · E14A39F2</span></p>
+      </div>
+    </section>
+
+    <section class="catalog-section" id="forma">
+      <h2>Espacio, radios y sombras</h2>
+      <p>Espaciado en múltiplos de 4 px (<code>--sp-1</code> … <code>--sp-12</code>). Radios: controles <code>--r-md</code>, tarjetas <code>--r-lg</code>, diálogos y paneles <code>--r-xl</code>. Sombras: tarjetas <code>--shadow-sm</code>, flotantes <code>--shadow-md</code>, diálogos y toasts <code>--shadow-lg</code>.</p>
+      <div class="shapes">
+        <div class="shape" style="border-radius: var(--r-sm)">--r-sm</div>
+        <div class="shape" style="border-radius: var(--r-md)">--r-md</div>
+        <div class="shape" style="border-radius: var(--r-lg)">--r-lg</div>
+        <div class="shape" style="border-radius: var(--r-xl)">--r-xl</div>
+        <div class="shape" style="border-radius: var(--r-lg); box-shadow: var(--shadow-sm)">--shadow-sm</div>
+        <div class="shape" style="border-radius: var(--r-lg); box-shadow: var(--shadow-md)">--shadow-md</div>
+        <div class="shape" style="border-radius: var(--r-lg); box-shadow: var(--shadow-lg)">--shadow-lg</div>
+      </div>
+    </section>
+
+    <section class="catalog-section" id="iconos">
+      <h2>Iconos <code>assets/icons.svg</code></h2>
+      <p>Trazo de 2 px en cuadrícula de 24. En JS, <code>icon("nombre")</code> de <code>core/icons.js</code>. Un botón solo con icono necesita <code>aria-label</code>. La lista se lee del sprite, así que siempre está completa.</p>
+      <div class="icons" id="icons"></div>
+    </section>
+
+    <section class="catalog-section" id="tarjeta">
+      <h2>Tarjeta <code>.sp-card</code>, barra <code>.sp-toolbar</code></h2>
+      <div class="sp-grid" style="--sp-min: 300px; align-items: start">
+        <article class="sp-card">
+          <header class="sp-card__header">
+            <div class="sp-card__heading">
+              <h3 class="sp-card__title">Coordenadas</h3>
+              <span class="sp-card__subtitle">UTM zona 13 · ITRF2008</span>
+            </div>
+            <span class="sp-badge sp-badge--accent">3 puntos</span>
+          </header>
+          <div class="sp-toolbar">
+            <span class="sp-toolbar__label">Formato</span>
+            <button class="sp-btn sp-btn--sm" type="button" aria-pressed="true">UTM</button>
+            <button class="sp-btn sp-btn--sm" type="button">Geográficas</button>
+            <span class="sp-divider-v"></span>
+            <button class="sp-btn sp-btn--sm sp-btn--icon" type="button" aria-label="Copiar"><svg class="sp-icon" aria-hidden="true"><use href="../assets/icons.svg#i-copy"/></svg></button>
+            <span class="sp-spacer"></span>
+            <button class="sp-btn sp-btn--sm sp-btn--ghost" type="button">Limpiar</button>
+          </div>
+          <p class="sp-muted">El cuerpo lleva el contenido. El pie lleva el estado y la acción principal.</p>
+          <footer class="sp-card__footer">
+            <span class="sp-status" id="cardStatus"></span>
+            <button class="sp-btn sp-btn--primary" type="button">Transformar</button>
+          </footer>
+        </article>
+        <div class="sp-stack">
+          <div class="sp-card sp-card--muted"><p><code>.sp-card--muted</code>: superficie secundaria, sin sombra.</p></div>
+          <div class="sp-card sp-card--flush">
+            <div class="sp-table-wrap" style="border: 0; border-radius: 0">
+              <table class="sp-table"><thead><tr><th>Capa</th><th class="is-num">Opacidad</th></tr></thead>
+                <tbody><tr><td>Curvas de nivel</td><td class="is-num">80 %</td></tr><tr><td>Hidrografía</td><td class="is-num">100 %</td></tr></tbody></table>
+            </div>
+          </div>
+          <p class="sp-muted"><code>.sp-card--flush</code> quita el relleno para que una tabla llegue al borde.</p>
+        </div>
+      </div>
+    </section>
+
+    <section class="catalog-section" id="botones">
       <h2>Botones <code>.sp-btn</code></h2>
+      <p>Una sola acción primaria por zona. <code>aria-pressed="true"</code> para alternar. <code>setBusy()</code> pone el spinner y deshabilita.</p>
       <div class="sp-card">
         <div class="sp-cluster">
           <button class="sp-btn sp-btn--primary" type="button"><svg class="sp-icon" aria-hidden="true"><use href="../assets/icons.svg#i-play"/></svg>Primario</button>
@@ -50,13 +151,17 @@
           <button class="sp-btn" type="button" aria-pressed="true">Activo</button>
           <button class="sp-btn sp-btn--icon" type="button" aria-label="Copiar"><svg class="sp-icon" aria-hidden="true"><use href="../assets/icons.svg#i-copy"/></svg></button>
           <button class="sp-btn sp-btn--sm" type="button">Pequeño</button>
+          <button class="sp-btn sp-btn--lg" type="button">Grande</button>
           <button class="sp-btn sp-btn--primary" type="button" id="busyDemo">Procesar</button>
+          <span class="sp-spinner" role="img" aria-label="Cargando"></span>
         </div>
+        <button class="sp-btn sp-btn--primary sp-btn--block" type="button">Ancho completo <code style="color: inherit">--block</code></button>
       </div>
     </section>
 
-    <section class="catalog-section">
+    <section class="catalog-section" id="campos">
       <h2>Campos <code>.sp-field</code></h2>
+      <p>Etiqueta visible siempre. El error lleva <code>aria-invalid</code> y texto.</p>
       <div class="sp-card">
         <div class="sp-grid" style="--sp-min: 200px">
           <label class="sp-field">Texto<input class="sp-input" placeholder="Ej. F14A11"></label>
@@ -65,12 +170,13 @@
           <label class="sp-field">Con error<input class="sp-input" aria-invalid="true" value="abc"><span class="sp-field__error">Debe ser un número.</span></label>
         </div>
         <label class="sp-field">Descripción<textarea class="sp-textarea" placeholder="Agrega contexto…"></textarea><span class="sp-field__hint">Máximo 1000 caracteres.</span></label>
-        <div class="sp-search"><svg class="sp-icon" aria-hidden="true"><use href="../assets/icons.svg#i-search"/></svg><input class="sp-input" type="search" placeholder="Buscar capas"></div>
+        <div class="sp-search"><svg class="sp-icon" aria-hidden="true"><use href="../assets/icons.svg#i-search"/></svg><input class="sp-input" type="search" placeholder="Buscar capas" aria-label="Buscar capas"></div>
       </div>
     </section>
 
-    <section class="catalog-section">
+    <section class="catalog-section" id="pestanas">
       <h2>Pestañas <code>.sp-tabs</code>, pasos <code>.sp-steps</code></h2>
+      <p>Pestañas con <code>role="tab"</code> y <code>initTabs()</code>; como control segmentado, con <code>aria-pressed</code> (ver el selector de tema). <code>--fill</code> reparte el ancho.</p>
       <div class="sp-card">
         <div class="sp-tabs" role="tablist" id="demoTabs">
           <button class="sp-tab" role="tab" aria-selected="true" aria-controls="demoPanelA">Cartas 1:10,000</button>
@@ -78,6 +184,10 @@
           <button class="sp-tab" role="tab" aria-controls="demoPanelC">Consulta masiva</button>
         </div>
         <p id="demoPanelA">Panel A</p><p id="demoPanelB">Panel B</p><p id="demoPanelC">Panel C</p>
+        <div class="sp-tabs sp-tabs--fill" role="group" aria-label="Vista">
+          <button class="sp-tab" type="button" aria-pressed="true">Individual</button>
+          <button class="sp-tab" type="button" aria-pressed="false">Hoja</button>
+        </div>
         <ol class="sp-steps">
           <li class="sp-step" data-state="done"><span class="sp-step__num"><svg class="sp-icon" aria-hidden="true"><use href="../assets/icons.svg#i-check"/></svg></span>Configuración</li>
           <li class="sp-step" data-state="current"><span class="sp-step__num">2</span>Coordenadas</li>
@@ -86,8 +196,9 @@
       </div>
     </section>
 
-    <section class="catalog-section">
+    <section class="catalog-section" id="estados">
       <h2>Estados <code>.sp-badge</code>, <code>.sp-notice</code>, <code>.sp-status</code></h2>
+      <p><code>notice()</code> y <code>setStatus()</code> de <code>core/ui.js</code> añaden el icono.</p>
       <div class="sp-card">
         <div class="sp-cluster">
           <span class="sp-badge">Neutro</span>
@@ -99,15 +210,30 @@
         </div>
         <div id="notices" class="sp-stack" style="--sp-gap: 8px"></div>
         <div class="sp-status" id="statusDemo"></div>
+        <div class="sp-empty"><svg class="sp-icon" aria-hidden="true"><use href="../assets/icons.svg#i-file"/></svg><strong>Sin documentos</strong><span>Añade uno o varios PDFs para comenzar.</span></div>
       </div>
     </section>
 
-    <section class="catalog-section">
-      <h2>Tabla editable <code>createSheet()</code></h2>
+    <section class="catalog-section" id="tablas">
+      <h2>Tablas <code>.sp-table</code>, hoja <code>createSheet()</code></h2>
+      <p>Desplazamiento interno con encabezado fijo; la altura máxima se ajusta con <code>--table-max-h</code>. Celdas <code>.is-index</code>, <code>.is-num</code>, <code>.is-wrap</code>, <code>.is-action</code>.</p>
+      <div class="sp-table-wrap" style="--table-max-h: 220px">
+        <table class="sp-table">
+          <thead><tr><th class="is-index">#</th><th>Estación</th><th class="is-num">Este</th><th class="is-num">Norte</th><th>Notas</th><th class="is-action"><span class="visually-hidden">Acciones</span></th></tr></thead>
+          <tbody>
+            <tr><td class="is-index">1</td><td>CHI1</td><td class="is-num">392 518.204</td><td class="is-num">3 168 402.917</td><td class="is-wrap">Estación activa de la RGNA, monumento sobre azotea.</td><td class="is-action"><button class="sp-btn sp-btn--sm sp-btn--icon sp-btn--ghost" type="button" aria-label="Eliminar CHI1"><svg class="sp-icon" aria-hidden="true"><use href="../assets/icons.svg#i-trash"/></svg></button></td></tr>
+            <tr><td class="is-index">2</td><td>CUAU</td><td class="is-num">390 101.550</td><td class="is-num">3 170 015.006</td><td class="is-wrap">—</td><td class="is-action"><button class="sp-btn sp-btn--sm sp-btn--icon sp-btn--ghost" type="button" aria-label="Eliminar CUAU"><svg class="sp-icon" aria-hidden="true"><use href="../assets/icons.svg#i-trash"/></svg></button></td></tr>
+          </tbody>
+        </table>
+      </div>
+      <div class="sp-table-wrap">
+        <table class="sp-table"><thead><tr><th>Capa</th><th>Fuente</th></tr></thead><tbody><tr class="sp-table__empty"><td colspan="2">Sin capas cargadas. <code>.sp-table__empty</code></td></tr></tbody></table>
+      </div>
+      <p>Hoja editable para captura y pegado desde Excel (TRAN-ALL, UTM, CEM):</p>
       <div class="sp-table-wrap"><table id="sheetDemo"></table></div>
     </section>
 
-    <section class="catalog-section">
+    <section class="catalog-section" id="resultado">
       <h2>Resultado <code>.sp-result</code>, lista <code>.sp-kv</code></h2>
       <div class="sp-grid" style="--sp-min: 280px; align-items: start">
         <div class="sp-result">
@@ -123,16 +249,41 @@
       </div>
     </section>
 
-    <section class="catalog-section">
-      <h2>Vacío <code>.sp-empty</code>, carga <code>.sp-dropzone</code></h2>
+    <section class="catalog-section" id="archivos">
+      <h2>Carga de archivos <code>.sp-dropzone</code>, <code>.sp-file</code></h2>
       <div class="sp-grid" style="--sp-min: 280px; align-items: stretch">
-        <div class="sp-empty"><svg class="sp-icon" aria-hidden="true"><use href="../assets/icons.svg#i-file"/></svg><strong>Sin documentos</strong><span>Añade uno o varios PDFs para comenzar.</span></div>
-        <label class="sp-dropzone"><svg class="sp-icon" aria-hidden="true"><use href="../assets/icons.svg#i-upload"/></svg><strong>Arrastra imágenes aquí</strong><span>o haz clic para seleccionarlas</span><input type="file" multiple></label>
+        <label class="sp-dropzone"><svg class="sp-icon" aria-hidden="true"><use href="../assets/icons.svg#i-upload"/></svg><strong>Arrastra archivos KMZ o KML</strong><span>o haz clic para seleccionarlos</span><input type="file" multiple></label>
+        <div class="sp-cluster" style="align-content: center">
+          <label class="sp-btn sp-file"><svg class="sp-icon" aria-hidden="true"><use href="../assets/icons.svg#i-folder"/></svg>Abrir carpeta<input type="file" webkitdirectory></label>
+          <label class="sp-btn sp-btn--primary sp-file"><svg class="sp-icon" aria-hidden="true"><use href="../assets/icons.svg#i-file"/></svg>Elegir PDF<input type="file" accept="application/pdf"></label>
+        </div>
       </div>
     </section>
 
-    <section class="catalog-section">
+    <section class="catalog-section" id="despliegue">
+      <h2>Despliegue <code>.sp-disclosure</code></h2>
+      <div class="sp-card">
+        <details class="sp-disclosure">
+          <summary><svg class="sp-icon sp-disclosure__chevron" aria-hidden="true"><use href="../assets/icons.svg#i-chevron-right"/></svg>Datos del datum</summary>
+          <dl class="sp-kv" style="margin-top: var(--sp-3)"><dt>Datum</dt><dd>NAD27</dd><dt>Elipsoide</dt><dd>Clarke 1866</dd></dl>
+        </details>
+      </div>
+    </section>
+
+    <section class="catalog-section" id="graficas">
+      <h2>Gráficas</h2>
+      <p>SVG hecho a mano con <code>html``</code>, un eje por gráfica, bandas de estado rotuladas con texto, observado sólido y pronóstico rayado a 45°, tooltip compartido con <code>role="status"</code> y los datos también en una tabla oculta. Referencias: <code>tools/gnss-sky/charts.js</code> y <code>tools/armaps/profile-chart.js</code>.</p>
+      <div class="sp-card demo-chart">
+        <div id="chartDemo"></div>
+        <p class="demo-chart__tip" id="chartTip" role="status">Pasa el mouse o toca una barra.</p>
+      </div>
+      <p>Las categorías nunca se distinguen solo por color: color, forma y letra (sistemas GNSS sobre el fondo de Cielo GNSS).</p>
+      <div class="gnss-legend" id="gnssLegend"></div>
+    </section>
+
+    <section class="catalog-section" id="dialogos">
       <h2>Diálogos y avisos</h2>
+      <p><code>confirmDialog()</code> y <code>promptDialog()</code> usan <code>&lt;dialog&gt;</code> nativo con foco atrapado y <code>Escape</code>. <code>toast()</code> es para confirmaciones breves, no para algo que deba leerse con calma.</p>
       <div class="sp-cluster">
         <button class="sp-btn" type="button" id="confirmDemo">Confirmar eliminación</button>
         <button class="sp-btn" type="button" id="promptDemo">Pedir nombre</button>
@@ -144,6 +295,7 @@
 
   <script type="module">
     import { html, render } from "../assets/js/core/dom.js";
+    import { icon, SPRITE_URL } from "../assets/js/core/icons.js";
     import { initTheme, setThemePreference, getThemePreference, onThemeChange } from "../assets/js/core/theme.js";
     import { toast, confirmDialog, promptDialog, notice, setStatus, setBusy, initTabs } from "../assets/js/core/ui.js";
     import { createSheet } from "../assets/js/core/sheet.js";
@@ -156,11 +308,20 @@
     syncThemeButtons();
 
     function renderSwatches() {
-      const names = ["bg", "surface", "surface-2", "surface-3", "text", "text-2", "text-3", "border-strong", "accent", "accent-soft", "success", "warning", "danger"];
+      const names = ["bg", "bg-subtle", "surface", "surface-2", "surface-3", "text", "text-2", "text-3", "border", "border-strong",
+        "accent", "accent-soft", "accent-text", "success", "success-soft", "warning", "warning-soft", "danger", "danger-soft"];
       const styles = getComputedStyle(document.documentElement);
       render(document.querySelector("#swatches"), names.map(name => html`<div class="swatch"><span style="background: var(--${name})"></span><strong>--${name}</strong><code>${styles.getPropertyValue(`--${name}`).trim()}</code></div>`));
     }
     renderSwatches();
+
+    const sizes = [["3xl", "Títulos de portada"], ["2xl", "Título de página"], ["xl", "Sección"], ["lg", "Título de tarjeta"], ["md", "Texto base (14 px)"], ["sm", "Tablas y secundario"], ["xs", "Etiquetas"], ["2xs", "Rótulos mínimos"]];
+    render(document.querySelector("#typeScale"), sizes.map(([size, text]) => html`<div><code>--fs-${size}</code><span style="font-size: var(--fs-${size}); ${size === "3xl" || size === "2xl" ? "font-family: var(--font-display)" : ""}">${text}</span></div>`));
+
+    fetch(SPRITE_URL).then(response => response.text()).then(text => {
+      const names = [...text.matchAll(/id="i-([a-z0-9-]+)"/g)].map(match => match[1]);
+      render(document.querySelector("#icons"), names.map(name => html`<div>${icon(name)}<span>${name}</span></div>`));
+    });
 
     render(document.querySelector("#notices"), [
       notice("info", "La descarga de 5 m se obtiene del catálogo oficial de cartas 1:10,000."),
@@ -169,6 +330,7 @@
       notice("danger", "TRANITRF rechazó el archivo: formato inválido.", "Error del servicio")
     ]);
     setStatus(document.querySelector("#statusDemo"), "Los cambios se guardan automáticamente en este dispositivo.", "success");
+    setStatus(document.querySelector("#cardStatus"), "Listo para transformar.", "info");
 
     initTabs(document.querySelector("#demoTabs"));
     createSheet(document.querySelector("#sheetDemo"), {
@@ -176,6 +338,51 @@
       rows: [{ id: "P01", e: "500000", n: "2300000" }],
       autoGrow: true
     });
+
+    // Chart example: Kp-like index, 12 observed + 6 forecast bars, labelled bands, one axis.
+    const values = [2, 3, 2, 1, 2, 4, 5, 4, 3, 3, 2, 2, 3, 4, 6, 5, 3, 2];
+    const observed = 12;
+    const bands = [{ id: "good", label: "Tranquilo", from: 0, to: 4 }, { id: "fair", label: "Activo", from: 4, to: 6 }, { id: "bad", label: "Tormenta", from: 6, to: 9 }];
+    const W = 420, H = 200, left = 24, right = 64, top = 10, bottom = 22;
+    const slot = (W - left - right) / values.length; // bars stay readable at 390 px
+    const y = v => top + (H - top - bottom) * (1 - v / 9);
+    const bandOf = v => bands.find(b => v < b.to) || bands.at(-1);
+    let cursor = null;
+    function drawChart() {
+      render(document.querySelector("#chartDemo"), html`
+        <svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Índice de ejemplo: tranquilo casi todo el periodo, con un pico activo pronosticado en la hora 15">
+          <defs><pattern id="demoHatch" width="6" height="6" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><line x1="0" y1="0" x2="0" y2="6" class="hatch"/></pattern></defs>
+          ${bands.map(b => html`<rect x="${left}" width="${W - left - right}" y="${y(b.to)}" height="${y(b.from) - y(b.to)}" class="band--${b.id}"/><text x="${W - right + 6}" y="${y(b.to) + 13}" class="band-label">${b.label}</text>`)}
+          ${[0, 3, 6, 9].map(v => html`<line x1="${left}" x2="${W - right}" y1="${y(v)}" y2="${y(v)}" class="grid"/><text x="${left - 6}" y="${y(v) + 4}" class="tick" text-anchor="end">${v}</text>`)}
+          ${values.map((v, i) => html`<rect x="${left + i * slot + 2}" width="${slot - 4}" y="${y(v)}" height="${y(0) - y(v)}" class="bar${i >= observed ? " bar--forecast" : ""}"/>`)}
+          <text x="${left + observed * slot + 4}" y="${top + 12}" class="forecast-label">Pronóstico →</text>
+          ${[0, 6, 12, 17].map(i => html`<text x="${left + (i + .5) * slot}" y="${H - 6}" class="tick" text-anchor="middle">${i} h</text>`)}
+          ${cursor != null ? html`<line x1="${left + (cursor + .5) * slot}" x2="${left + (cursor + .5) * slot}" y1="${top}" y2="${y(0)}" class="cursor"/>` : ""}
+        </svg>
+        <table class="visually-hidden"><caption>Índice por hora</caption><thead><tr><th>Hora</th><th>Índice</th><th>Estado</th><th>Tipo</th></tr></thead>
+          <tbody>${values.map((v, i) => html`<tr><td>${i}</td><td>${v}</td><td>${bandOf(v).label}</td><td>${i >= observed ? "Pronóstico" : "Observado"}</td></tr>`)}</tbody></table>`);
+    }
+    drawChart();
+    const chartHost = document.querySelector("#chartDemo");
+    chartHost.addEventListener("pointermove", event => {
+      const svg = chartHost.querySelector("svg");
+      const box = svg.getBoundingClientRect();
+      const x = (event.clientX - box.left) * W / box.width;
+      const i = Math.max(0, Math.min(values.length - 1, Math.floor((x - left) / slot)));
+      if (i === cursor) return;
+      cursor = i;
+      drawChart();
+      document.querySelector("#chartTip").textContent = `Hora ${i}: índice ${values[i]} · ${bandOf(values[i]).label}${i >= observed ? " (pronóstico)" : ""}`;
+    });
+
+    const systems = [["GPS", "#338ced", "circle", "G"], ["GLONASS", "#ef5a72", "triangle", "R"], ["Galileo", "#d28e05", "diamond", "E"], ["BeiDou", "#00a888", "square", "C"]];
+    const shape = (kind, color) => ({
+      circle: html`<circle cx="8" cy="8" r="6" fill="${color}"/>`,
+      triangle: html`<path d="M8 2 14 14H2Z" fill="${color}"/>`,
+      diamond: html`<path d="M8 1 15 8 8 15 1 8Z" fill="${color}"/>`,
+      square: html`<rect x="2" y="2" width="12" height="12" fill="${color}"/>`
+    })[kind];
+    render(document.querySelector("#gnssLegend"), systems.map(([name, color, kind, letter]) => html`<span><svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true">${shape(kind, color)}</svg><strong>${letter}</strong>${name} <code style="color: inherit">${color}</code></span>`));
 
     document.querySelector("#busyDemo").addEventListener("click", event => {
       setBusy(event.currentTarget, true, "Procesando…");

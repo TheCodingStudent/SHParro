@@ -1,5 +1,5 @@
 ﻿/*
- * Extractor de tablas (phase 1 of docs/table-extract.md): load PDFs locally with pdf.js,
+ * Extractor de tablas (phase 1; remaining phases in ../PENDING.md): load PDFs locally with pdf.js,
  * preview pages and assign JSON templates to pages.
  */
 import * as pdfjsLib from "./vendor/pdf.min.mjs";

@@ -65,6 +65,5 @@ SHParro/
 
 - [Guía de diseño](docs/design-guide.md) — tokens, componentes y reglas de interfaz.
 - [Catálogo de componentes](docs/componentes.html) — ejemplos vivos de cada widget.
-- [Integrar una herramienta](docs/integration.html) — plantilla y registro en `tools.json`.
-- [Contexto técnico](docs/project-context.md) — decisiones y detalles a conservar.
+- [CLAUDE.md](CLAUDE.md) — contexto técnico, decisiones y cómo probar.
 - [Checklist de regresión](docs/checklist-regresion.md) — qué probar tras cada cambio.

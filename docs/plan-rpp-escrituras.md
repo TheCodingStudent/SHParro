@@ -61,7 +61,7 @@ Rutas de login, inmueble, agregado e inscripción con la sesión en memoria y la
 Herramienta `tools/rpp/` (index.html, main.js, rpp.css) en "Campo y documentos": estado sin sesión (login), con sesión (buscar folio, ficha del inmueble con campos destacados + "ver todos", botones de agregado e inscripción) y visor pdf.js embebido (páginas, zoom, descargar, cerrar). Reutiliza el pdf.js de `tools/table-extract/vendor/`. Aviso cuando no hay JARVIS. Probada con backend simulado: login, búsqueda, visor (varias páginas, zoom), móvil 390 px oscuro, sin JARVIS, dentro de la shell y error de login. Falta la prueba contra el RPP real (servicio migrando a /pruebas).
 
 ### Fase 3: documentación y verificación
-Capturas directo y en la shell, 1280 y 390 px, claro y oscuro (login, resultado, visor, errores, sin JARVIS). `checklist-regresion.md`, `project-context.md`, `README.md`, y la tabla de endpoints de `CLAUDE.md` de JARVIS.
+Capturas directo y en la shell, 1280 y 390 px, claro y oscuro (login, resultado, visor, errores, sin JARVIS). `checklist-regresion.md`, `CLAUDE.md`, `README.md`, y la tabla de endpoints de `CLAUDE.md` de JARVIS.
 
 ## Riesgos y privacidad
 

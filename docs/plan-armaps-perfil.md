@@ -88,7 +88,7 @@ Toque en el perfil: tocar o arrastrar en horizontal mueve el tracker (el desplaz
 Probado con puppeteer: arrastre táctil a 390 px (tracker en perfil y planta), plegado a 1280 (panel 58 px, la interfaz baja con él) y arrastre de un PI (2,617.37 → 2,142.81 m, se vuelve a pedir el perfil al soltar). Sin probar: carta 5 m (requiere JARVIS).
 
 ### Fase 6: completada (2026-12-10)
-`checklist-regresion.md` (Medir y Perfil), `project-context.md` (módulos y zonas), `README.md` y la sección "Gráficas" de `design-guide.md` (excepción de viewBox en píxeles, relleno, `V n×`, tracker en dos sentidos).
+`checklist-regresion.md` (Medir y Perfil), `CLAUDE.md` (módulos y zonas), `README.md` y la sección "Gráficas" de `design-guide.md` (excepción de viewBox en píxeles, relleno, `V n×`, tracker en dos sentidos).
 
 ## Riesgos
 
