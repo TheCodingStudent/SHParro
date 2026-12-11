@@ -104,6 +104,9 @@
         <button class="am-control" id="measureTool" type="button" aria-pressed="false" aria-controls="measureCard" aria-label="Medir distancia" title="Medir distancia">
           <svg class="sp-icon" aria-hidden="true"><use href="../../assets/icons.svg#i-ruler"/></svg>
         </button>
+        <button class="am-control" id="profileTool" type="button" aria-pressed="false" aria-controls="profileCard" aria-label="Perfil de terreno" title="Perfil de terreno">
+          <svg class="sp-icon" aria-hidden="true"><use href="../../assets/icons.svg#i-profile"/></svg>
+        </button>
       </div>
       <div class="am-basemap">
         <button class="am-control am-glass" id="toggleBasemap" type="button" aria-controls="basemapMenu" aria-expanded="false" title="Mapa base">
@@ -116,6 +119,7 @@
 
     <!-- Zone: bottom-center (desktop) / bottom sheet (mobile). Query tools. -->
     <section class="am-tool am-glass" id="measureCard" aria-label="Medir distancia" hidden></section>
+    <section class="am-tool am-glass" id="profileCard" aria-label="Perfil de terreno" hidden></section>
 
     <!-- Zone: bottom-left, above the scale. Legend of the RGNA stations. -->
     <div class="am-legend am-glass" id="rgnaLegend" aria-label="Leyenda de las estaciones RGNA" hidden></div>

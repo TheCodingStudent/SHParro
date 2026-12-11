@@ -16,6 +16,7 @@ import { fetchDem, paintDem, sampleDem, x3857ToLon, y3857ToLat, DEM_HANDOFF_KEY,
 import { readBilZip } from "../../assets/js/core/bil.js";
 import { fetchCartaBytes, isCached } from "../../assets/js/core/carta-cache.js";
 import { createMeasureTool } from "./measure.js";
+import { createProfileTool } from "./profile.js";
 
 initTheme();
 
@@ -477,7 +478,7 @@ function highlightStation(code) {
 const stationPanel = createStationPanel($("#stationPanel"), {
   onOpen: () => {
     setBasemapMenu(false);
-    if (MOBILE.matches) { setPanel(false); measureTool.deactivate(); }
+    if (MOBILE.matches) { setPanel(false); measureTool.deactivate(); profileTool.deactivate(); }
   },
   onClose: () => highlightStation(null),
   // INEGI's RINEX portal needs a session cookie: only the JARVIS API can ask it (null outside JARVIS).
@@ -607,7 +608,7 @@ function setPanel(open) {
   $("#togglePanel").setAttribute("aria-expanded", String(open));
   if (open) {
     setBasemapMenu(false);
-    if (MOBILE.matches) { stationPanel.close(); measureTool.deactivate(); }
+    if (MOBILE.matches) { stationPanel.close(); measureTool.deactivate(); profileTool.deactivate(); }
     if (!MOBILE.matches) $("#layerSearch").focus({ preventScroll: true });
   }
 }
@@ -746,18 +747,27 @@ map.on("mouseout", () => showCoordinates(map.getCenter()));
 const syncStationLabels = () => $("#map").classList.toggle("am-show-labels", map.getZoom() >= 7);
 map.on("zoomend", syncStationLabels);
 
-/* ---------- Herramientas de consulta: medir ---------- */
+/* ---------- Herramientas de consulta: medir y perfil (una a la vez) ---------- */
 
+function beforeTool(other) {
+  other.deactivate();
+  setBasemapMenu(false);
+  if (MOBILE.matches) { setPanel(false); stationPanel.close(); }
+}
 const measureTool = createMeasureTool(map, {
   card: $("#measureCard"),
   button: $("#measureTool"),
   color: accentColor(),
-  onActivate: () => {
-    setBasemapMenu(false);
-    if (MOBILE.matches) { setPanel(false); stationPanel.close(); }
-  }
+  onActivate: () => beforeTool(profileTool)
+});
+const profileTool = createProfileTool(map, {
+  card: $("#profileCard"),
+  button: $("#profileTool"),
+  color: accentColor(),
+  onActivate: () => beforeTool(measureTool)
 });
 $("#measureTool").addEventListener("click", () => measureTool.toggle());
+$("#profileTool").addEventListener("click", () => profileTool.toggle());
 
 /* ---------- Dismiss popovers ---------- */
 
@@ -768,6 +778,7 @@ document.addEventListener("pointerdown", event => {
 document.addEventListener("keydown", event => {
   if (event.key !== "Escape") return;
   if (measureTool.open) { measureTool.escape(); return; }
+  if (profileTool.open) { profileTool.escape(); return; }
   setBasemapMenu(false);
   closePlaceResults();
   if (stationPanel.isOpen()) stationPanel.close();

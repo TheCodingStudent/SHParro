@@ -1,6 +1,6 @@
 # Plan: medir distancia y perfil de terreno en ArMAPS
 
-Fecha: 2026-12-10 · Estado: **en curso**. Fases 1 y 2 completadas · Rama: `armaps-perfil`
+Fecha: 2026-12-10 · Estado: **en curso**. Fases 1 a 3 completadas · Rama: `armaps-perfil`
 
 Dos herramientas de consulta nuevas en ArMAPS:
 
@@ -72,8 +72,10 @@ El panel contiene:
 
 Probado con puppeteer a 1280 y 390 px: los tramos coinciden con Vincenty calculado aparte desde las coordenadas del puntero (1 029.398 / 748.12 km), con doble clic en escritorio y «Terminar» en móvil, y Esc.
 
-### Fase 3: alineamiento en planta
-Herramienta Perfil sin gráfica: eje, PI arrastrables, cadenamientos mayor/menor con `0+000`, intervalo automático por zoom y selector manual, tracker en planta (estación, desviación). Sin elevación todavía.
+### Fase 3: completada (2026-12-10)
+`tools/armaps/profile.js`: botón "Perfil de terreno" (icono nuevo `i-profile`) y tarjeta con longitud en cuadrícula UTM, rango `0+000 a n+nnn.nn`, número de PI, zona y aviso si cruza de zona, y selector de intervalo "Auto (n m) / 10 … 1000". En planta: marcas perpendiculares calculadas en píxeles (mayor rotulada, intermedia y menor), rótulos perpendiculares al eje tipo Civil 3D que nunca quedan de cabeza, en píldora; final con su cadenamiento exacto. Con un intervalo fijo demasiado denso solo se rotulan sus múltiplos a ≥ 48 px y se omiten marcas a < 5 px. Tracker en planta (≤ 24 px del eje): punto en el eje, línea de desviación y `Est. 0+658.92 · Desv. 52.36 m Der.`. Medir y Perfil se excluyen entre sí.
+
+Probado con puppeteer a 1280 y 390 px (zoom 15, ~2.6 km): rótulos 0+000…2+500 y 2+617.37; tracker a 12 px del eje → 52.36 m a la derecha (≈ 4.36 m/px).
 
 ### Fase 4: elevaciones y gráfica del perfil
 Obtención de elevaciones (carta 5 m o WCS 15 m por corredor), panel, gráfica con rejilla y cadenamientos, exageración automática + selector, estadísticas, huecos de nodata, CSV.

@@ -533,3 +533,23 @@ button.am-control:not(.am-glass) { border: 0; background: transparent; }
   .am-shell:has(.am-tool:not([hidden])) .am-coords,
   .am-shell:has(.am-tool:not([hidden])) .am-legend { display: none; }
 }
+
+/* Alignment stationing (plan view) */
+.am-sta { position: relative; }
+.am-sta__text {
+  position: absolute;
+  top: 0;
+  left: 0;
+  padding: 2px 5px;
+  border-radius: var(--r-sm);
+  background: var(--glass);
+  color: var(--text);
+  font: 650 var(--fs-2xs) / 1.2 var(--font-mono);
+  white-space: nowrap;
+  pointer-events: none;
+}
+.am-sta__text--start,
+.am-sta__text--end { color: var(--accent-text); }
+.leaflet-tooltip.am-track-label { border-color: var(--accent); }
+.am-tool__field { display: flex; align-items: center; justify-content: space-between; gap: var(--sp-2); color: var(--text-2); font-size: var(--fs-xs); }
+.am-tool__hint--warn { color: var(--fair, var(--text-2)); }
