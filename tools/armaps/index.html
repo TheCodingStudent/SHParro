@@ -100,6 +100,11 @@
       <button class="am-control am-glass" id="locate" type="button" aria-label="Centrar en mi ubicación" title="Mi ubicación">
         <svg class="sp-icon" aria-hidden="true"><use href="../../assets/icons.svg#i-locate"/></svg>
       </button>
+      <div class="am-control-group am-glass" role="group" aria-label="Herramientas de consulta">
+        <button class="am-control" id="measureTool" type="button" aria-pressed="false" aria-controls="measureCard" aria-label="Medir distancia" title="Medir distancia">
+          <svg class="sp-icon" aria-hidden="true"><use href="../../assets/icons.svg#i-ruler"/></svg>
+        </button>
+      </div>
       <div class="am-basemap">
         <button class="am-control am-glass" id="toggleBasemap" type="button" aria-controls="basemapMenu" aria-expanded="false" title="Mapa base">
           <svg class="sp-icon" aria-hidden="true"><use href="../../assets/icons.svg#i-basemap"/></svg>
@@ -108,6 +113,9 @@
         <div class="am-popover am-glass" id="basemapMenu" role="radiogroup" aria-label="Mapa base" hidden></div>
       </div>
     </div>
+
+    <!-- Zone: bottom-center (desktop) / bottom sheet (mobile). Query tools. -->
+    <section class="am-tool am-glass" id="measureCard" aria-label="Medir distancia" hidden></section>
 
     <!-- Zone: bottom-left, above the scale. Legend of the RGNA stations. -->
     <div class="am-legend am-glass" id="rgnaLegend" aria-label="Leyenda de las estaciones RGNA" hidden></div>

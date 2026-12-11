@@ -1,6 +1,6 @@
 # Plan: medir distancia y perfil de terreno en ArMAPS
 
-Fecha: 2026-12-10 · Estado: **en curso**. Fase 1 completada · Rama: `armaps-perfil`
+Fecha: 2026-12-10 · Estado: **en curso**. Fases 1 y 2 completadas · Rama: `armaps-perfil`
 
 Dos herramientas de consulta nuevas en ArMAPS:
 
@@ -67,8 +67,10 @@ El panel contiene:
 ### Fase 1: completada (2026-12-10)
 `assets/js/core/alignment.js`: `formatStation`, Vincenty (`geodesicDistance`, `polylineLength`), `createAlignment` en UTM (zona del primer PI, `crossesZone`), `pointAtStation`, `projectToAlignment` (desviación + a la derecha), `intervalForScale`/`intervalForLength`, `MINOR_INTERVAL`, `stationsEvery`, `sampleStations`, `profileStats` (huecos cortan ascenso/pendiente), `niceStep`. Pruebas en `tests/alignment.test.mjs` (`node --test tests/`): 11 pasan, incluido el caso Flinders Peak→Buninyong (54 972.271 m).
 
-### Fase 2: trazo y Medir
-`draw.js` + `measure.js` + botones. Probar en el navegador a 1280 y 390 px: trazar, deshacer, Esc, que no se abran popups, distancia de un tramo conocido (p. ej. entre dos estaciones RGNA comparado con su distancia calculada).
+### Fase 2: completada (2026-12-10)
+`tools/armaps/draw.js` (trazo compartido: clic agrega, manijas arrastrables, línea elástica solo con puntero fino, `doubleClickZoom` apagado al trazar, doble clic termina solo sobre el último vértice para que dos toques rápidos no cierren) y `tools/armaps/measure.js` (etiquetas por tramo, etiqueta en vivo, tarjeta con total, Deshacer/Terminar/Nueva/Continuar/Copiar/Borrar). Pane `tools` (z 620). Botón "Medir" en un grupo "Herramientas de consulta". Esc termina el trazo y, si ya terminó, cierra la tarjeta (la medición queda en el mapa). En móvil, la tarjeta es hoja inferior y se excluye con la de capas y la de estación. Mientras se traza, `.am-drawing .leaflet-interactive:not(.leaflet-tools-pane *)` apaga los clics de las demás capas.
+
+Probado con puppeteer a 1280 y 390 px: los tramos coinciden con Vincenty calculado aparte desde las coordenadas del puntero (1 029.398 / 748.12 km), con doble clic en escritorio y «Terminar» en móvil, y Esc.
 
 ### Fase 3: alineamiento en planta
 Herramienta Perfil sin gráfica: eje, PI arrastrables, cadenamientos mayor/menor con `0+000`, intervalo automático por zoom y selector manual, tracker en planta (estación, desviación). Sin elevación todavía.

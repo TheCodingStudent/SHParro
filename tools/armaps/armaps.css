@@ -461,3 +461,75 @@ button.am-control:not(.am-glass) { border: 0; background: transparent; }
   .am-station__body { padding-bottom: calc(var(--sp-4) + env(safe-area-inset-bottom)); }
   .am-legend { right: 8px; bottom: 64px; left: 8px; max-width: none; }
 }
+
+/* ---------- Query tools: measure / profile ---------- */
+
+.am-control[aria-pressed="true"] { background: var(--accent-soft); color: var(--accent-text); }
+
+.am-drawing.leaflet-container,
+.am-drawing .leaflet-interactive { cursor: crosshair; }
+/* While drawing, other layers must not steal the click (file popups, RGNA stations). */
+.am-drawing .leaflet-interactive:not(.leaflet-tools-pane *) { pointer-events: none; }
+
+.am-draw-handle {
+  border: 2px solid var(--accent);
+  border-radius: 50%;
+  background: var(--surface);
+  box-shadow: 0 1px 3px rgb(0 0 0 / .35);
+  cursor: grab;
+}
+.am-draw-handle--start { background: var(--accent); }
+.am-draw-handle:active { cursor: grabbing; }
+
+.leaflet-tooltip.am-measure-label {
+  padding: 2px 6px;
+  border: 1px solid var(--border);
+  border-radius: var(--r-sm);
+  background: var(--glass);
+  box-shadow: none;
+  color: var(--text);
+  font: 650 var(--fs-2xs) / 1.4 var(--font-mono);
+  white-space: nowrap;
+}
+.leaflet-tooltip.am-measure-label::before { display: none; }
+.leaflet-tooltip.am-measure-label--live { border-color: var(--accent); color: var(--accent-text); }
+
+.am-tool {
+  position: absolute;
+  bottom: 64px;
+  left: 50%;
+  z-index: var(--z-map-ui);
+  display: grid;
+  gap: var(--sp-2);
+  width: min(360px, calc(100vw - 24px));
+  padding: var(--sp-3);
+  border-radius: var(--r-lg);
+  transform: translateX(-50%);
+}
+.am-tool__head { display: flex; align-items: center; justify-content: space-between; gap: var(--sp-2); }
+.am-tool__title { display: flex; align-items: center; gap: var(--sp-2); font-size: var(--fs-sm); font-weight: 650; }
+.am-tool__title .sp-icon { width: 16px; height: 16px; color: var(--accent-text); }
+.am-tool__metric { display: grid; gap: 2px; }
+.am-tool__value { font-size: var(--fs-xl); font-weight: 650; line-height: 1.2; }
+.am-tool__sub,
+.am-tool__hint { color: var(--text-2); font-size: var(--fs-xs); }
+.am-tool__hint { color: var(--text-3); }
+.am-tool__actions { display: flex; flex-wrap: wrap; gap: var(--sp-2); }
+
+@media (min-width: 761px) {
+  .am-shell:has(.am-panel:not([hidden])) .am-tool { left: calc(50% + 176px); width: min(360px, calc(100vw - 400px)); }
+}
+@media (max-width: 760px) {
+  .am-tool {
+    right: 0;
+    bottom: 0;
+    left: 0;
+    width: auto;
+    padding-bottom: calc(var(--sp-3) + env(safe-area-inset-bottom));
+    border-radius: var(--r-xl) var(--r-xl) 0 0;
+    transform: none;
+    animation: am-sheet-in var(--dur-slow) var(--ease);
+  }
+  .am-shell:has(.am-tool:not([hidden])) .am-coords,
+  .am-shell:has(.am-tool:not([hidden])) .am-legend { display: none; }
+}
