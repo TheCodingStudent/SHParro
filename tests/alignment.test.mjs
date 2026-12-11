@@ -125,6 +125,13 @@ test("profileStats con huecos", () => {
   assert.equal(profileStats([{ station: 0, z: null }]).valid, 0);
 });
 
+test("profileStats con ventana de pendiente", () => {
+  // DEM entero escalonado: sube 1 m cada 3 muestras de 15 m (pendiente real 2.22 %).
+  const samples = Array.from({ length: 12 }, (_, i) => ({ station: i * 15, z: Math.floor(i / 3) }));
+  near(profileStats(samples).maxGrade, 100 / 15, 1e-9);
+  near(profileStats(samples, { gradeWindow: 45 }).maxGrade, 100 / 45, 1e-9);
+});
+
 test("niceStep", () => {
   assert.equal(niceStep(135, 5), 50);
   assert.equal(niceStep(12, 5), 5);

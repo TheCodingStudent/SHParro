@@ -553,3 +553,79 @@ button.am-control:not(.am-glass) { border: 0; background: transparent; }
 .leaflet-tooltip.am-track-label { border-color: var(--accent); }
 .am-tool__field { display: flex; align-items: center; justify-content: space-between; gap: var(--sp-2); color: var(--text-2); font-size: var(--fs-xs); }
 .am-tool__hint--warn { color: var(--fair, var(--text-2)); }
+
+/* Terrain profile panel (bottom) */
+.am-profile {
+  --am-profile-h: 260px;
+  position: absolute;
+  right: 12px;
+  bottom: 12px;
+  left: 12px;
+  z-index: var(--z-map-ui);
+  display: grid;
+  grid-template-rows: auto minmax(0, 1fr);
+  height: var(--am-profile-h);
+  padding: var(--sp-2) var(--sp-3) var(--sp-2);
+  border-radius: var(--r-lg);
+}
+.am-profile--collapsed { height: auto; }
+.am-profile--collapsed .am-profile__chart { display: none; }
+.am-profile--collapsed .am-profile__collapse .sp-icon { transform: rotate(180deg); }
+.am-profile__head { display: flex; flex-wrap: wrap; align-items: center; gap: var(--sp-1) var(--sp-4); padding-bottom: var(--sp-1); }
+.am-profile__title { display: flex; align-items: baseline; gap: var(--sp-2); }
+.am-profile__title h2 { display: flex; align-items: center; gap: var(--sp-2); font-size: var(--fs-sm); font-weight: 650; }
+.am-profile__title .sp-icon { width: 16px; height: 16px; color: var(--accent-text); }
+.am-profile__source { color: var(--text-3); font-size: var(--fs-xs); }
+.am-profile__stats { display: flex; flex-wrap: wrap; gap: 2px var(--sp-4); }
+.am-profile__stat { display: grid; }
+.am-profile__stat dt { color: var(--text-3); font-size: var(--fs-2xs); }
+.am-profile__stat dd { font-size: var(--fs-xs); font-weight: 600; }
+.am-profile__msg { flex-basis: 100%; font-size: var(--fs-xs); }
+.am-profile__actions { display: flex; align-items: center; gap: var(--sp-2); margin-left: auto; }
+.am-profile__chart { position: relative; overflow-x: hidden; overflow-y: auto; }
+.am-profile__chart > table { top: 0; left: 0; } /* visually-hidden: keep it out of the scroll area */
+.am-profile__svg { display: block; touch-action: pan-y; }
+.am-profile__svg [hidden] { display: none; }
+.am-profile__grid line { stroke: var(--hairline); stroke-width: 1; }
+.am-profile__grid line.is-major { stroke: var(--border-strong, var(--hairline)); }
+.am-profile__grid line.is-minor { stroke-dasharray: 2 3; }
+.am-profile__pis line { stroke: var(--text-3); stroke-width: 1; stroke-dasharray: 4 4; }
+.am-profile__pis text,
+.am-profile__axis text,
+.am-profile__ex { fill: var(--text-2); font: 500 10px/1 var(--font-mono); }
+.am-profile__axis .is-y { text-anchor: end; }
+.am-profile__axis .is-x { text-anchor: middle; }
+.am-profile__axis line { stroke: var(--text-3); }
+.am-profile__ex { text-anchor: end; font-weight: 650; }
+.am-profile__area { opacity: 0.14; }
+.am-profile__line { fill: none; stroke-width: 1.75; stroke-linejoin: round; }
+.am-profile__track line { stroke: var(--text); stroke-width: 1; stroke-dasharray: 3 3; }
+.am-profile__track circle { stroke: #fff; stroke-width: 2; }
+.am-profile__hit { fill: transparent; cursor: crosshair; }
+.am-profile__tip { position: absolute; padding: 3px 8px; border-radius: var(--r-sm); font: 600 var(--fs-2xs) / 1.3 var(--font-mono); white-space: nowrap; pointer-events: none; }
+
+@media (min-width: 761px) {
+  .am-shell:has(.am-panel:not([hidden])) .am-profile { left: 364px; }
+  .am-shell:has(.am-profile:not([hidden])) .leaflet-bottom,
+  .am-shell:has(.am-profile:not([hidden])) .am-coords,
+  .am-shell:has(.am-profile:not([hidden])) .am-legend { margin-bottom: calc(var(--am-profile-h, 260px) + 4px); }
+  /* With the profile open, the card moves to the top right so it doesn't cover the alignment. */
+  .am-shell:has(.am-profile:not([hidden])) .am-tool { top: 12px; right: 64px; bottom: auto; left: auto; width: min(340px, calc(100vw - 480px)); transform: none; }
+  .am-shell:has(.am-profile--collapsed:not([hidden])) .leaflet-bottom,
+  .am-shell:has(.am-profile--collapsed:not([hidden])) .am-coords,
+  .am-shell:has(.am-profile--collapsed:not([hidden])) .am-legend { margin-bottom: 64px; }
+}
+@media (max-width: 760px) {
+  .am-profile {
+    --am-profile-h: 40dvh;
+    right: 0;
+    bottom: 0;
+    left: 0;
+    padding-bottom: calc(var(--sp-2) + env(safe-area-inset-bottom));
+    border-radius: var(--r-xl) var(--r-xl) 0 0;
+  }
+  .am-shell:has(.am-profile:not([hidden])) .am-tool { bottom: var(--am-profile-h, 40dvh); border-radius: var(--r-xl) var(--r-xl) 0 0; }
+  .am-shell:has(.am-profile:not([hidden])) .am-coords,
+  .am-shell:has(.am-profile:not([hidden])) .am-legend,
+  .am-shell:has(.am-profile:not([hidden])) .leaflet-bottom { display: none; }
+}

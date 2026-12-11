@@ -183,6 +183,7 @@ function disableLayer(id) {
   if (!entry) return;
   const layer = layersById.get(id);
   window.clearTimeout(entry.retry);
+  if (typeof entry.dem?.sample === "function") window.setTimeout(() => demsChanged()); // el perfil puede cambiar de fuente
   if (entry.leaflet) map.removeLayer(entry.leaflet); // un DEM puede seguir descargando (leaflet aún null)
   if (layer.kind === "rgna") forgetRgnaMarkers(entry.leaflet);
   active.delete(id);
@@ -338,6 +339,9 @@ async function addDemLayer({ bbox3857, resolution }) {
   }
 }
 
+/** Aviso a la herramienta de perfil cuando se carga o quita una carta de 5 m (se asigna abajo). */
+let demsChanged = () => {};
+
 /** Carta LiDAR 5 m mandada desde el CEM: se descarga por JARVIS, se lee el BIL y se pinta. */
 async function addCartaLayer({ clave, resolucion = "5", modelo = "S" }) {
   if (!clave) return;
@@ -358,6 +362,7 @@ async function addCartaLayer({ clave, resolucion = "5", modelo = "S" }) {
     entry.bounds = bounds;
     entry.dem = carta;
     renderActive();
+    demsChanged();
     revealBounds(bounds);
     toast(`Carta ${clave} de 5 m en el mapa; pasa el mouse para ver la elevación.`, { tone: "success" });
   } catch (error) {
@@ -763,9 +768,12 @@ const measureTool = createMeasureTool(map, {
 const profileTool = createProfileTool(map, {
   card: $("#profileCard"),
   button: $("#profileTool"),
+  panel: $("#profilePanel"),
+  getDems: () => [...active.entries()].filter(([id, entry]) => layersById.get(id)?.kind === "dem" && entry.dem).map(([, entry]) => entry.dem).reverse(),
   color: accentColor(),
   onActivate: () => beforeTool(measureTool)
 });
+demsChanged = () => profileTool.refresh();
 $("#measureTool").addEventListener("click", () => measureTool.toggle());
 $("#profileTool").addEventListener("click", () => profileTool.toggle());
 

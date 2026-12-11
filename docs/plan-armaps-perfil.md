@@ -1,6 +1,6 @@
 # Plan: medir distancia y perfil de terreno en ArMAPS
 
-Fecha: 2026-12-10 · Estado: **en curso**. Fases 1 a 3 completadas · Rama: `armaps-perfil`
+Fecha: 2026-12-10 · Estado: **en curso**. Fases 1 a 4 completadas · Rama: `armaps-perfil`
 
 Dos herramientas de consulta nuevas en ArMAPS:
 
@@ -77,11 +77,13 @@ Probado con puppeteer a 1280 y 390 px: los tramos coinciden con Vincenty calcula
 
 Probado con puppeteer a 1280 y 390 px (zoom 15, ~2.6 km): rótulos 0+000…2+500 y 2+617.37; tracker a 12 px del eje → 52.36 m a la derecha (≈ 4.36 m/px).
 
-### Fase 4: elevaciones y gráfica del perfil
-Obtención de elevaciones (carta 5 m o WCS 15 m por corredor), panel, gráfica con rejilla y cadenamientos, exageración automática + selector, estadísticas, huecos de nodata, CSV.
+### Fase 4: completada (2026-12-10)
+`tools/armaps/terrain.js` (fuente: carta 5 m que cubra todas las muestras con dato, o CEM WCS 15 m por corredor con margen de 60 m, tramos ≤ 1000 px, ≤ 12 peticiones o baja a 30/60 m con aviso), `tools/armaps/profile-chart.js` (SVG con viewBox en píxeles reales, rejilla mayor/menor, cadenamientos 0+000 con el intervalo de la planta, PI rayados, relleno tenue, huecos, rótulo `V n×`, exageración Auto o 1/2/5/10/20× con desplazamiento vertical, tracker con tooltip `role="status"`, tabla oculta) y panel inferior `#profilePanel` (260 px, plegable) con estadísticas, CSV y selector. La pendiente máxima se mide sobre una ventana de max(20 m, 3× resolución) para no inflarla con el escalonado del CEM entero. Con el panel abierto en escritorio la tarjeta pasa arriba a la derecha. El tracker ya va en los dos sentidos (planta ↔ perfil) y al soltar un PI se recalcula (espera 250 ms, cancela la petición anterior); cargar o quitar una carta 5 m también recalcula.
 
-### Fase 5: tracker sincronizado y móvil
-Tracker en las dos direcciones, toque y arrastre en el perfil, hoja inferior en móvil, recalcular al arrastrar un PI (con *debounce* y cancelando la petición anterior).
+Probado con puppeteer a 1280 y 390 px: WCS en 1–2 s, ~2.6 km con 1,944–1,974 m, `V 11×` en Auto, 1× y 20× (la gráfica crece a 346 px y se desplaza); tracker sincronizado en ambos sentidos. Sin errores de JS.
+
+### Fase 5: móvil y toque
+Toque y arrastre en el perfil (tracker con el dedo), hoja inferior en móvil sin que la tarjeta y el panel se coman la pantalla (tarjeta compacta o integrada al panel), altura del panel plegado bien medida, `revealBounds` con el panel abierto. Probar una carta 5 m si hay JARVIS a la mano.
 
 ### Fase 6: documentación y verificación
 `checklist-regresion.md`, `project-context.md`, `README.md`, y la sección "Gráficas" de `design-guide.md` con las decisiones nuevas (perfil con relleno, exageración rotulada, tracker de cursor vertical sincronizado con el mapa).

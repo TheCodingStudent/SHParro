@@ -186,24 +186,32 @@ export function sampleStations(al, step, extra = []) {
 
 /**
  * Estadísticas de un perfil [{station, z}] (z null = sin dato).
- * Ascenso, descenso y pendiente solo entre muestras consecutivas con dato.
+ * Ascenso y descenso entre muestras consecutivas con dato. La pendiente máxima se mide entre
+ * muestras separadas al menos `gradeWindow` m (0 = consecutivas), para que el escalonado de un
+ * DEM entero no la infle; nunca a través de un hueco.
  */
-export function profileStats(samples) {
+export function profileStats(samples, { gradeWindow = 0 } = {}) {
   let min = Infinity, max = -Infinity, ascent = 0, descent = 0, maxGrade = 0, valid = 0;
   let prev = null;
-  for (const s of samples) {
-    if (s.z == null || !Number.isFinite(s.z)) { prev = null; continue; }
+  let runStart = 0; // índice donde empieza el tramo continuo con dato
+  let j = 0;        // muestra de referencia para la pendiente (ventana)
+  samples.forEach((s, i) => {
+    if (s.z == null || !Number.isFinite(s.z)) { prev = null; runStart = j = i + 1; return; }
     valid++;
     min = Math.min(min, s.z);
     max = Math.max(max, s.z);
     if (prev) {
       const dz = s.z - prev.z;
-      const ds = s.station - prev.station;
       if (dz > 0) ascent += dz; else descent -= dz;
-      if (ds > 0) maxGrade = Math.max(maxGrade, Math.abs(dz / ds) * 100);
+    }
+    // Avanza j mientras la siguiente aún deje una separación ≥ gradeWindow.
+    while (j + 1 < i && s.station - samples[j + 1].station >= gradeWindow) j++;
+    if (j >= runStart && j < i) {
+      const ds = s.station - samples[j].station;
+      if (ds > 0 && ds >= gradeWindow) maxGrade = Math.max(maxGrade, Math.abs((s.z - samples[j].z) / ds) * 100);
     }
     prev = s;
-  }
+  });
   if (!valid) return { valid: 0, min: null, max: null, relief: null, ascent: 0, descent: 0, maxGrade: 0 };
   return { valid, min, max, relief: max - min, ascent, descent, maxGrade };
 }
