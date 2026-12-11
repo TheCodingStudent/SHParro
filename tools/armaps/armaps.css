@@ -611,6 +611,9 @@ button.am-control:not(.am-glass) { border: 0; background: transparent; }
   .am-shell:has(.am-profile:not([hidden])) .am-legend { margin-bottom: calc(var(--am-profile-space, 260px) + 4px); }
   /* With the profile open, the card moves to the top right so it doesn't cover the alignment. */
   .am-shell:has(.am-profile:not([hidden])) .am-tool { top: 12px; right: 64px; bottom: auto; left: auto; width: min(340px, calc(100vw - 480px)); transform: none; }
+  /* An open RGNA station sheet takes that corner: it ends above the panel and the card waits. */
+  .am-shell:has(.am-profile:not([hidden])) .am-station { bottom: calc(var(--am-profile-space, 260px) + 24px); }
+  .am-shell:has(.am-profile:not([hidden])):has(.am-station:not([hidden])) .am-tool { display: none; }
 }
 @media (max-width: 760px) {
   .am-profile {
