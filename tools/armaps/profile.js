@@ -195,6 +195,11 @@ export function createProfileTool(map, { card, button, panel, getDems = () => []
     }
   });
 
+  // Alto real del panel (plegado o no) para que lo demás se acomode encima: --am-profile-space.
+  new ResizeObserver(() => {
+    document.documentElement.style.setProperty("--am-profile-space", `${panel.hidden ? 0 : Math.ceil(panel.offsetHeight)}px`);
+  }).observe(panel);
+
   const chartInterval = () => fixedInterval || intervalForLength(alignment.length);
   const panelVisible = () => open && !!alignment && !drawer.drawing;
 
@@ -266,7 +271,7 @@ export function createProfileTool(map, { card, button, panel, getDems = () => []
       ${profile?.warning ? html`<p class="am-profile__msg am-tool__hint--warn">${profile.warning}</p>` : ""}
       ${profile && !st?.valid ? html`<p class="am-profile__msg am-tool__hint--warn">No hay datos de elevación en este alineamiento.</p>` : ""}
       <div class="am-profile__actions">
-        <label class="am-tool__field">Exag. vertical
+        <label class="am-tool__field"><span>Exag.<span class="am-profile__long"> vertical</span></span>
           <select class="sp-select sp-select--sm" data-profile="exaggeration">
             <option value="auto" ${exaggeration ? "" : "selected"}>Auto${autoEx}</option>
             ${EXAGGERATIONS.map(v => html`<option value="${v}" ${exaggeration === v ? "selected" : ""}>${v}×</option>`)}

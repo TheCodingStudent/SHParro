@@ -608,12 +608,9 @@ button.am-control:not(.am-glass) { border: 0; background: transparent; }
   .am-shell:has(.am-panel:not([hidden])) .am-profile { left: 364px; }
   .am-shell:has(.am-profile:not([hidden])) .leaflet-bottom,
   .am-shell:has(.am-profile:not([hidden])) .am-coords,
-  .am-shell:has(.am-profile:not([hidden])) .am-legend { margin-bottom: calc(var(--am-profile-h, 260px) + 4px); }
+  .am-shell:has(.am-profile:not([hidden])) .am-legend { margin-bottom: calc(var(--am-profile-space, 260px) + 4px); }
   /* With the profile open, the card moves to the top right so it doesn't cover the alignment. */
   .am-shell:has(.am-profile:not([hidden])) .am-tool { top: 12px; right: 64px; bottom: auto; left: auto; width: min(340px, calc(100vw - 480px)); transform: none; }
-  .am-shell:has(.am-profile--collapsed:not([hidden])) .leaflet-bottom,
-  .am-shell:has(.am-profile--collapsed:not([hidden])) .am-coords,
-  .am-shell:has(.am-profile--collapsed:not([hidden])) .am-legend { margin-bottom: 64px; }
 }
 @media (max-width: 760px) {
   .am-profile {
@@ -624,7 +621,15 @@ button.am-control:not(.am-glass) { border: 0; background: transparent; }
     padding-bottom: calc(var(--sp-2) + env(safe-area-inset-bottom));
     border-radius: var(--r-xl) var(--r-xl) 0 0;
   }
-  .am-shell:has(.am-profile:not([hidden])) .am-tool { bottom: var(--am-profile-h, 40dvh); border-radius: var(--r-xl) var(--r-xl) 0 0; }
+  /* Card stacked above the sheet, compact: the length and the hints are already in the panel. */
+  .am-shell:has(.am-profile:not([hidden])) .am-tool { bottom: var(--am-profile-space, 40dvh); gap: var(--sp-1); padding: var(--sp-2) var(--sp-3); animation: none; }
+  .am-shell:has(.am-profile:not([hidden])) .am-tool .am-tool__metric,
+  .am-shell:has(.am-profile:not([hidden])) .am-tool .am-tool__hint { display: none; }
+  .am-shell:has(.am-profile:not([hidden])) .am-tool .am-tool__head { order: 0; }
+  .am-profile__head { gap: 2px var(--sp-3); }
+  .am-profile__stats { gap: 0 var(--sp-3); }
+  .am-profile__long { display: none; }
+  .am-profile__title .am-profile__source { font-size: var(--fs-2xs); }
   .am-shell:has(.am-profile:not([hidden])) .am-coords,
   .am-shell:has(.am-profile:not([hidden])) .am-legend,
   .am-shell:has(.am-profile:not([hidden])) .leaflet-bottom { display: none; }

@@ -172,12 +172,16 @@ export function createProfileChart(container, { color, onTrack = () => {} }) {
     return Math.min(state.length, Math.max(0, s));
   }
 
-  container.addEventListener("pointermove", event => {
+  // Mouse: el tracker sigue al puntero y se oculta al salir. Toque: tocar o arrastrar en horizontal
+  // lo mueve (touch-action: pan-y deja el desplazamiento vertical) y se queda al levantar el dedo.
+  const track = event => {
     if (!state || !event.target.closest?.(".am-profile__hit")) return;
     const s = stationFromEvent(event);
     onTrack(s, setTracker(s));
-  });
-  container.addEventListener("pointerleave", () => { if (state) { setTracker(null); onTrack(null, null); } });
+  };
+  container.addEventListener("pointerdown", track);
+  container.addEventListener("pointermove", event => { if (event.pointerType === "mouse" || event.buttons) track(event); });
+  container.addEventListener("pointerleave", event => { if (state && event.pointerType === "mouse") { setTracker(null); onTrack(null, null); } });
 
   const resize = new ResizeObserver(() => { if (state) draw(); });
   resize.observe(container);

@@ -242,11 +242,13 @@ function revealBounds(bounds) {
   if (MOBILE.matches) setPanel(false);
   const panel = $("#layersPanel");
   const options = { duration: 0.8, maxZoom: 15, padding: [40, 40] };
-  // Si el panel está abierto en escritorio, reserva su ancho real a la izquierda para que el dato no quede tapado.
-  if (!MOBILE.matches && !panel.hidden) {
-    const reservado = Math.min(panel.getBoundingClientRect().right + 12, map.getSize().x - 120);
+  // Si el panel o el perfil están abiertos en escritorio, reserva su tamaño real para que el dato no quede tapado.
+  const profile = $("#profilePanel");
+  if (!MOBILE.matches && (!panel.hidden || !profile.hidden)) {
+    const reservado = panel.hidden ? 40 : Math.min(panel.getBoundingClientRect().right + 12, map.getSize().x - 120);
+    const abajo = profile.hidden ? 40 : Math.min(map.getSize().y - profile.getBoundingClientRect().top + 24, map.getSize().y - 120);
     options.paddingTopLeft = [reservado, 40];
-    options.paddingBottomRight = [40, 40];
+    options.paddingBottomRight = [40, abajo];
     delete options.padding;
   }
   map.flyToBounds(bounds, options);

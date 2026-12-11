@@ -1,6 +1,6 @@
 # Plan: medir distancia y perfil de terreno en ArMAPS
 
-Fecha: 2026-12-10 · Estado: **en curso**. Fases 1 a 4 completadas · Rama: `armaps-perfil`
+Fecha: 2026-12-10 · Estado: **en curso**. Fases 1 a 5 completadas · Rama: `armaps-perfil`
 
 Dos herramientas de consulta nuevas en ArMAPS:
 
@@ -82,8 +82,10 @@ Probado con puppeteer a 1280 y 390 px (zoom 15, ~2.6 km): rótulos 0+000…2+500
 
 Probado con puppeteer a 1280 y 390 px: WCS en 1–2 s, ~2.6 km con 1,944–1,974 m, `V 11×` en Auto, 1× y 20× (la gráfica crece a 346 px y se desplaza); tracker sincronizado en ambos sentidos. Sin errores de JS.
 
-### Fase 5: móvil y toque
-Toque y arrastre en el perfil (tracker con el dedo), hoja inferior en móvil sin que la tarjeta y el panel se coman la pantalla (tarjeta compacta o integrada al panel), altura del panel plegado bien medida, `revealBounds` con el panel abierto. Probar una carta 5 m si hay JARVIS a la mano.
+### Fase 5: completada (2026-12-10)
+Toque en el perfil: tocar o arrastrar en horizontal mueve el tracker (el desplazamiento vertical sigue libre con `touch-action: pan-y`) y se queda al levantar el dedo. El alto real del panel (plegado o no) se publica en `--am-profile-space` para subir coordenadas, leyenda, escala y la tarjeta en móvil. En móvil, con el panel abierto, la tarjeta queda compacta encima (sin longitud ni ayudas, que ya están en el panel). `revealBounds` reserva el alto del panel en escritorio.
+
+Probado con puppeteer: arrastre táctil a 390 px (tracker en perfil y planta), plegado a 1280 (panel 58 px, la interfaz baja con él) y arrastre de un PI (2,617.37 → 2,142.81 m, se vuelve a pedir el perfil al soltar). Sin probar: carta 5 m (requiere JARVIS).
 
 ### Fase 6: documentación y verificación
 `checklist-regresion.md`, `project-context.md`, `README.md`, y la sección "Gráficas" de `design-guide.md` con las decisiones nuevas (perfil con relleno, exageración rotulada, tracker de cursor vertical sincronizado con el mapa).
