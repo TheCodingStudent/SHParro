@@ -41,7 +41,7 @@ Las hojas de captura (TRAN-ALL, UTM, CEM) usan el mismo componente `createSheet(
 
 ### ArMAPS
 
-- El catálogo es de datos: agregar una capa es agregar un objeto en `layers.js`. Mapa base en `shparro.armaps.basemap`. RGNA en ITRF2008 época 2010.0.
+- El catálogo es de datos: agregar una capa es agregar un objeto en `layers.js`. Con `minZoom`, la capa no pide nada debajo de ese zoom y su estado dice "Acércate"; con `sld`, se manda un estilo propio al WMS (solo GeoServer). Mapa base en `shparro.armaps.basemap`. RGNA en ITRF2008 época 2010.0.
 - KMZ/KML (`files.js`) van en el pane `userFiles`, sobre los WMS. Solo vectores; GroundOverlay y NetworkLink se avisan. La opacidad global no los afecta, y solo duran la sesión: al recargar hay que volver a abrirlos.
 - Recibe relieve del CEM como capa `kind:"dem"`, con pane propio y elevación bajo el cursor.
 - Medir y Perfil van en el pane `tools` (620), con `draw.js` como trazo compartido. `measure.js` da distancia y área geodésicas (modos del mismo trazo; `polygonArea` en `core/alignment.js`). El perfil (`profile.js`, `profile-chart.js`, `terrain.js`) hace el alineamiento en UTM con `core/alignment.js` y toma las elevaciones de una carta 5 m que cubra la línea o del WCS del CEM por corredor. Plan: `docs/plan-armaps-perfil.md`.
@@ -63,6 +63,7 @@ El dueño consulta desde el teléfono, así que se cuida lo que se descarga. Lo 
 - CelesTrak bloquea por un rato la IP (403) si se piden las mismas órbitas varias veces en 2 h. JARVIS guarda las órbitas en disco 6 h y espera tras un fallo; al probar Cielo GNSS sin JARVIS no recargues muchas veces.
 - INEGI bloquea por CORS tres servicios: la descarga del ZIP de TRANITRF, el catálogo de MDE por carta (`getF10KDescarga.do`) y el `GetCapabilities` del Mapa Digital v6.1. En JARVIS pasan por `/api/inegi/...`; fuera de él, las herramientas muestran el error de forma legible. TRANINV, la subida a TRANITRF, el WCS del CEM y los WMS de INEGI sí permiten CORS.
 - Cada registro del catálogo de cartas trae `url_descarga` (base) y `archivo` con las variantes (`|_b.zip,4.65 MB|_as.zip,…`); cada archivo es base + sufijo. Las claves 1:10,000 tienen 8 caracteres (`E14A39F2`).
+- Ejidos (RAN 2021, certificados): WMS `geonode:nuc_agra_wgs84` de CONAFOR (`idefor.cnf.gob.mx`). Pedir todo el país en una imagen no responde en 60 s, por eso el zoom mínimo 8. Su GetFeatureInfo y su WFS no permiten CORS. El servicio es lento por ratos.
 - Nominatim (búsqueda de lugares en ArMAPS) solo se consulta al enviar la búsqueda, por su política de uso.
 - RPP de Chihuahua: pide sesión con cookies y bloquea CORS, así que todo pasa por JARVIS, que guarda la sesión en memoria. El usuario escribe sus credenciales y no se guardan. Solo consultas de un predio a la vez, nunca en lote. El RPP migró de `/rpp/` a `/pruebas/` (dic-2026); la base se cambia con `RPP_BASE` en `api/.env` de JARVIS, sin tocar código.
 - KMZ/KML: las descripciones suelen traer HTML. Como JARVIS expone `/api` sin login en el mismo origen, se muestran solo como texto (DOMParser text/html → textContent) y ExtendedData como lista escapada, para evitar XSS.

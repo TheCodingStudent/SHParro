@@ -26,7 +26,8 @@ const MOBILE = window.matchMedia("(max-width: 760px)");
 const STATE_BADGES = {
   loading: html`<span class="sp-badge sp-badge--warning sp-badge--dot">Cargando</span>`,
   visible: html`<span class="sp-badge sp-badge--success sp-badge--dot">Visible</span>`,
-  error: html`<span class="sp-badge sp-badge--danger sp-badge--dot">Sin respuesta</span>`
+  error: html`<span class="sp-badge sp-badge--danger sp-badge--dot">Sin respuesta</span>`,
+  zoom: html`<span class="sp-badge">Acércate</span>`
 };
 
 /* ---------- Map ---------- */
@@ -142,6 +143,8 @@ function createOverlay(layer) {
     transparent: layer.transparent !== false,
     version: layer.version || "1.3.0",
     crs: layer.crs === "EPSG:4326" ? L.CRS.EPSG4326 : L.CRS.EPSG3857,
+    ...(layer.minZoom ? { minZoom: layer.minZoom } : {}),
+    ...(layer.sld ? { sld_body: layer.sld } : {}),
     ...(url.includes("gibs.earthdata.nasa.gov") ? { time: yesterday() } : {})
   });
 }
@@ -149,7 +152,7 @@ function createOverlay(layer) {
 function enableLayer(id) {
   const layer = layersById.get(id);
   if (!layer || active.has(id) || layer.unavailable) return;
-  const entry = { leaflet: null, state: "loading", loaded: 0, failed: 0, retry: null };
+  const entry = { leaflet: null, state: map.getZoom() < layer.minZoom ? "zoom" : "loading", loaded: 0, failed: 0, retry: null };
   active.set(id, entry);
   if (layer.kind === "rgna") {
     entry.leaflet = createRgnaOverlay(layer, entry).addTo(map);
@@ -177,6 +180,13 @@ function enableLayer(id) {
   syncCheckboxes(id, true);
   renderActive();
 }
+
+map.on("zoomend", () => active.forEach((entry, id) => {
+  const { minZoom } = layersById.get(id);
+  if (!minZoom) return;
+  if (map.getZoom() < minZoom) updateLayerState(id, "zoom");
+  else if (entry.state === "zoom") updateLayerState(id, "loading");
+}));
 
 function disableLayer(id) {
   const entry = active.get(id);

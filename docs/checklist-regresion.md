@@ -55,6 +55,7 @@ Inventario de lo que cada herramienta debe seguir haciendo después de cualquier
 - [ ] Mapa Leaflet centrado en México (centro distinto en móvil) con escala métrica.
 - [ ] Mapas base: calles, claro, oscuro, satélite, topográfico, relieve.
 - [ ] Capas WMS de INEGI, CONABIO, NASA GIBS (WMS con fecha de ayer) y terrestris; capa WMTS de GIBS.
+- [ ] **Ejidos y comunidades** (Divisiones): por debajo de zoom 8 dice "Acércate" y no pide imágenes; desde zoom 8 se ve el contorno naranja y desde zoom 12 el nombre del núcleo.
 - [ ] Catálogo dinámico de Mapa Digital v6.1 desde GetCapabilities (por `/api/inegi/mdm61/capacidades` dentro de JARVIS), con estado del servicio. Reabrir ArMAPS antes de 6 h no lo descarga otra vez.
 - [ ] Estado por capa: cargando / visible / sin respuesta (reintento a los 15 s).
 - [ ] Búsqueda de capas por nombre, fuente, grupo, tipo de servicio y palabras clave (sin acentos).

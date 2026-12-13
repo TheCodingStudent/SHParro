@@ -7,6 +7,8 @@
  *   wmts        WMTS tile template; "{time}" is replaced by yesterday's date (UTC)
  *   format, transparent, version, crs   WMS options
  *   keywords    extra search terms
+ *   minZoom     hidden below this zoom (the list shows "Acércate")
+ *   sld         SLD_BODY sent with each WMS request, to replace the service's own style
  *   unavailable reason shown instead of a checkbox
  *   kind        "rgna": point layer drawn in the browser from INEGI's RGNA service (rgna.js);
  *               `stations` picks "active" (current + cooperative) or "historic"
@@ -17,6 +19,14 @@ export const INEGI_WMS = "https://gaia.inegi.org.mx/geoserver/wms";
 export const INEGI_MDM61_WMS = "https://gaia.inegi.org.mx/NLB/tunnel/wms/wms61?";
 const GIBS_WMS = "https://gibs.earthdata.nasa.gov/wms/epsg3857/all/wms.cgi";
 const TERRESTRIS_WMS = "https://ows.terrestris.de/osm/service";
+
+const IDEFOR_WMS = "https://idefor.cnf.gob.mx/geoserver/ows";
+
+// Contorno visible sobre satélite y calles; el nombre del núcleo, desde zoom 12 (1:200,000).
+const EJIDOS_SLD = `<StyledLayerDescriptor version="1.0.0" xmlns="http://www.opengis.net/sld" xmlns:ogc="http://www.opengis.net/ogc"><NamedLayer><Name>geonode:nuc_agra_wgs84</Name><UserStyle><FeatureTypeStyle>
+<Rule><PolygonSymbolizer><Fill><CssParameter name="fill">#e0562b</CssParameter><CssParameter name="fill-opacity">0.08</CssParameter></Fill><Stroke><CssParameter name="stroke">#e0562b</CssParameter><CssParameter name="stroke-width">1.6</CssParameter></Stroke></PolygonSymbolizer></Rule>
+<Rule><MaxScaleDenominator>200000</MaxScaleDenominator><TextSymbolizer><Label><ogc:PropertyName>NOM_NUC</ogc:PropertyName></Label><Font><CssParameter name="font-family">SansSerif</CssParameter><CssParameter name="font-size">11</CssParameter><CssParameter name="font-weight">bold</CssParameter></Font><LabelPlacement><PointPlacement><AnchorPoint><AnchorPointX>0.5</AnchorPointX><AnchorPointY>0.5</AnchorPointY></AnchorPoint></PointPlacement></LabelPlacement><Halo><Radius>2</Radius><Fill><CssParameter name="fill">#ffffff</CssParameter></Fill></Halo><Fill><CssParameter name="fill">#7a2a10</CssParameter></Fill><VendorOption name="autoWrap">110</VendorOption></TextSymbolizer></Rule>
+</FeatureTypeStyle></UserStyle></NamedLayer></StyledLayerDescriptor>`.replace(/\n/g, "");
 
 export const CATALOG = [
   {
@@ -78,6 +88,15 @@ export const CATALOG = [
           { id: "inegi-estados", title: "Entidades federativas", layer: "pi_rnc:areas_geoestadisticas_estatales", keywords: "estados limites" },
           { id: "inegi-municipios", title: "Municipios", layer: "bd_geo_cpv2025:municipios", keywords: "limites municipales censo 2025" },
           { id: "inegi-municipios-nombres", title: "Nombres de municipios", layer: "pi_rnc:areas_geoestadisticas_municipales_label", keywords: "etiquetas" }
+        ]
+      },
+      {
+        name: "Núcleos agrarios · RAN / CONAFOR",
+        layers: [
+          {
+            id: "ran-ejidos", title: "Ejidos y comunidades certificados (2021)", layer: "geonode:nuc_agra_wgs84", wms: IDEFOR_WMS,
+            format: "image/png8", minZoom: 8, sld: EJIDOS_SLD, keywords: "ejidal comunal nucleo agrario registro agrario nacional procede perimetral parcela"
+          }
         ]
       },
       {
