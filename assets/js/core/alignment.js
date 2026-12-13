@@ -2,7 +2,7 @@
  * Alineamiento horizontal (solo tangentes) y utilidades de perfil, sin DOM.
  *
  * Usado por ArMAPS para "Medir" y "Perfil de terreno":
- *  - Medir: distancia geodésica sobre GRS80 (Vincenty inverso).
+ *  - Medir: distancia geodésica (Vincenty inverso) y área sobre GRS80.
  *  - Alineamiento: geometría plana en la cuadrícula UTM (GRS80) de la zona del primer PI,
  *    como Civil 3D. Así el cadenamiento coincide con las E/N exportadas y la proyección de
  *    un punto, el punto en un cadenamiento y las marcas perpendiculares son geometría plana.
@@ -72,6 +72,46 @@ export function polylineLength(points) {
     segments.push(geodesicDistance(points[i - 1].lat, points[i - 1].lon, points[i].lat, points[i].lon));
   }
   return { segments, total: segments.reduce((sum, d) => sum + d, 0) };
+}
+
+/* ---------- Área geodésica ---------- */
+
+/**
+ * Área en m² de un polígono [{lat, lon}] (sin repetir el primer punto; no importa el sentido).
+ * Usa la esfera de igual área que el elipsoide (latitud autálica), con exceso esférico por lado.
+ * shortcut: los lados son círculos máximos de esa esfera, no geodésicas exactas (~1e-6 relativo en
+ * lados de 100 km); no admite polígonos que encierren un polo. Para más, el método de Karney.
+ */
+export function polygonArea(points, ellipsoid = ELLIPSOIDS.grs80) {
+  if (points.length < 3) return 0;
+  const { a, f } = ellipsoid;
+  const e2 = f * (2 - f), e = Math.sqrt(e2);
+  const q = sin => (1 - e2) * (sin / (1 - e2 * sin * sin) + Math.atanh(e * sin) / e);
+  const qPole = q(1);
+  const rad = Math.PI / 180;
+  // tan(β/2) de la latitud autálica β
+  const half = points.map(p => Math.tan(Math.asin(Math.max(-1, Math.min(1, q(Math.sin(p.lat * rad)) / qPole))) / 2));
+  let excess = 0;
+  points.forEach((p, i) => {
+    const j = (i + 1) % points.length;
+    const t = Math.tan((points[j].lon - p.lon) * rad / 2);
+    excess += 2 * Math.atan2(t * (half[i] + half[j]), 1 + half[i] * half[j]);
+  });
+  return Math.abs(excess) * a * a * qPole / 2;
+}
+
+/** ¿Se cruzan dos lados no contiguos del polígono [{lat, lon}]? Entonces su área no tiene sentido. */
+export function selfIntersects(points) {
+  const n = points.length;
+  const side = (p, q, r) => Math.sign((q.lon - p.lon) * (r.lat - p.lat) - (q.lat - p.lat) * (r.lon - p.lon));
+  for (let i = 0; i < n; i++) {
+    for (let j = i + 2; j < n; j++) {
+      if (i === 0 && j === n - 1) continue; // lados contiguos por el cierre
+      const a = points[i], b = points[i + 1], c = points[j], d = points[(j + 1) % n];
+      if (side(a, b, c) * side(a, b, d) < 0 && side(c, d, a) * side(c, d, b) < 0) return true;
+    }
+  }
+  return false;
 }
 
 /* ---------- Alineamiento en cuadrícula UTM ---------- */

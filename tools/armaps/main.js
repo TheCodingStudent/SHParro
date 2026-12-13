@@ -233,7 +233,7 @@ function filePopup(feature, layer) {
   const el = document.createElement("div");
   el.className = "am-pop";
   render(el, content);
-  if (el.childNodes.length) layer.bindPopup(el, { maxWidth: 280 });
+  if (el.childNodes.length) layer.bindPopup(el, { maxWidth: 280, autoPanPaddingTopLeft: [12, 72] });
 }
 
 /** Vuela a unos límites dejando ver el dato pese al panel (cierra la hoja en móvil; mide el panel en escritorio). */

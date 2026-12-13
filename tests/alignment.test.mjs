@@ -2,7 +2,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import {
-  formatStation, geodesicDistance, polylineLength, createAlignment, pointAtStation,
+  formatStation, geodesicDistance, polylineLength, polygonArea, selfIntersects, createAlignment, pointAtStation,
   projectToAlignment, intervalForScale, intervalForLength, stationsEvery, sampleStations,
   profileStats, niceStep
 } from "../assets/js/core/alignment.js";
@@ -137,4 +137,29 @@ test("niceStep", () => {
   assert.equal(niceStep(12, 5), 5);
   assert.equal(niceStep(1000, 5), 200);
   assert.equal(niceStep(0), 1);
+});
+
+test("polygonArea: octante del elipsoide WGS84 (exacto: 1/8 de 510 065 621.724 km²)", () => {
+  const octant = [{ lat: 0, lon: 0 }, { lat: 0, lon: 90 }, { lat: 90, lon: 0 }];
+  near(polygonArea(octant, { a: 6378137, f: 1 / 298.257223563 }) / (510065621724088 / 8), 1, 1e-12);
+});
+
+test("polygonArea: cuadro de 1 km en UTM 13 = área de cuadrícula / k²", () => {
+  // En el meridiano central k = 0.9996; a ±500 m no cambia de forma apreciable.
+  const ring = [[499500, 3168000], [500500, 3168000], [500500, 3169000], [499500, 3169000]].map(([e, n]) => {
+    const { latitude: lat, longitude: lon } = utmToGeographic(e, n, 13);
+    return { lat, lon };
+  });
+  const expected = 1e6 / 0.9996 ** 2;
+  near(polygonArea(ring), expected, 0.05);
+  near(polygonArea([...ring].reverse()), expected, 0.05, "el sentido no importa");
+  assert.equal(polygonArea(ring.slice(0, 2)), 0);
+});
+
+test("selfIntersects", () => {
+  const p = (lon, lat) => ({ lat, lon });
+  assert.equal(selfIntersects([p(0, 0), p(1, 0), p(1, 1), p(0, 1)]), false);
+  assert.equal(selfIntersects([p(0, 0), p(1, 1), p(1, 0), p(0, 1)]), true);
+  assert.equal(selfIntersects([p(0, 0), p(2, 0), p(1, .5), p(2, 2)]), false, "cóncavo");
+  assert.equal(selfIntersects([p(0, 0), p(1, 0), p(0, 1)]), false);
 });

@@ -5,6 +5,8 @@
  *   mientras se traza, y el segundo clic del doble clic cae sobre el último vértice y se ignora).
  * - Línea elástica del último vértice al puntero (solo con mouse).
  * - Los vértices son manijas arrastrables durante y después del trazo.
+ * - Con setClosed(true) el trazo es un polígono: se cierra solo, lleva relleno y pide 3 vértices;
+ *   un clic en el primero también lo termina.
  * - Mientras se traza, el contenedor del mapa lleva .am-drawing: el CSS apaga los clics de las
  *   demás capas (popups de archivos, estaciones RGNA) para que no roben el clic.
  *
@@ -18,8 +20,10 @@ const HOVER = window.matchMedia("(hover: hover)"); // sin puntero fino (táctil)
 export function createDrawer(map, { pane = "tools", color = "#3f4aa0", onChange = () => {}, onPointer = () => {} } = {}) {
   let points = [];
   let drawing = false;
+  let closed = false;
   let handles = [];
   let pointer = null;
+  const fill = L.polygon([], { pane, stroke: false, fillColor: color, fillOpacity: .18, interactive: false });
   const line = L.polyline([], { pane, color, weight: 3, opacity: .95, interactive: false });
   const halo = L.polyline([], { pane, color: "#fff", weight: 6, opacity: .7, interactive: false });
   const rubber = L.polyline([], { pane, color, weight: 2, dashArray: "6 6", opacity: .9, interactive: false });
@@ -27,9 +31,14 @@ export function createDrawer(map, { pane = "tools", color = "#3f4aa0", onChange 
   let hadDoubleClickZoom = map.doubleClickZoom.enabled();
 
   function redraw() {
-    halo.setLatLngs(points);
-    line.setLatLngs(points);
-    rubber.setLatLngs(drawing && pointer && points.length ? [points.at(-1), pointer] : []);
+    const live = drawing && pointer && points.length;
+    // Mientras se traza, el lado de cierre va punteado; al terminar se vuelve parte del contorno.
+    const path = closed && !drawing && points.length > 2 ? [...points, points[0]] : points;
+    halo.setLatLngs(path);
+    line.setLatLngs(path);
+    fill.setLatLngs(closed ? (live ? [...points, pointer] : points) : []);
+    if (live) rubber.setLatLngs(closed && points.length > 1 ? [points.at(-1), pointer, points[0]] : [points.at(-1), pointer]);
+    else rubber.setLatLngs(closed && drawing && points.length > 2 ? [points.at(-1), points[0]] : []);
   }
 
   function handleIcon(index) {
@@ -43,6 +52,7 @@ export function createDrawer(map, { pane = "tools", color = "#3f4aa0", onChange 
       const handle = L.marker(latlng, { pane, icon: handleIcon(index), draggable: true, keyboard: false, bubblingMouseEvents: false, title: `Vértice ${index + 1}` });
       handle.on("drag", () => { points[index] = handle.getLatLng(); redraw(); onChange(points, "drag"); });
       handle.on("dragend", () => { points[index] = handle.getLatLng(); redraw(); onChange(points, "dragend"); });
+      handle.on("click", () => { if (closed && drawing && index === 0 && points.length > 2) api.finish(); });
       // El doble clic para terminar cae sobre la manija recién creada, no sobre el mapa.
       handle.on("dblclick", event => { L.DomEvent.stop(event); if (index === points.length - 1) onDoubleClick(); });
       return handle.addTo(map);
@@ -50,7 +60,7 @@ export function createDrawer(map, { pane = "tools", color = "#3f4aa0", onChange 
   }
 
   function attach() {
-    [halo, line, rubber].forEach(l => { if (!map.hasLayer(l)) l.addTo(map); });
+    [fill, halo, line, rubber].forEach(l => { if (!map.hasLayer(l)) l.addTo(map); });
   }
 
   function onClick(event) {
@@ -72,7 +82,7 @@ export function createDrawer(map, { pane = "tools", color = "#3f4aa0", onChange 
 
   /** Termina solo si el doble clic cae sobre el último vértice (dos toques rápidos en sitios distintos no cierran). */
   function onDoubleClick(event) {
-    if (!drawing || points.length < 2) return;
+    if (!drawing || points.length < api.minPoints) return;
     const last = map.latLngToContainerPoint(points.at(-1));
     if (event?.containerPoint && last.distanceTo(event.containerPoint) > SAME_POINT_PX * 2) return;
     api.finish();
@@ -98,6 +108,9 @@ export function createDrawer(map, { pane = "tools", color = "#3f4aa0", onChange 
   const api = {
     get points() { return points; },
     get drawing() { return drawing; },
+    get minPoints() { return closed ? 3 : 2; },
+    /** Cambia entre línea y polígono sin perder los vértices. */
+    setClosed(value) { closed = value; redraw(); },
     /** Empieza un trazo nuevo (borra el anterior). */
     start() {
       api.clear({ silent: true });
@@ -138,7 +151,7 @@ export function createDrawer(map, { pane = "tools", color = "#3f4aa0", onChange 
     /** Quita todo del mapa y suelta los eventos. */
     destroy() {
       api.clear({ silent: true });
-      [halo, line, rubber].forEach(l => l.remove());
+      [fill, halo, line, rubber].forEach(l => l.remove());
       map.off("click", onClick);
       map.off("mousemove", onMove);
       map.off("dblclick", onDoubleClick);
