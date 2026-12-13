@@ -2,6 +2,7 @@
  * The 3D Earth (globe.gl, vendored): daily satellite texture, GNSS satellites as HTML glyphs
  * (shape + color per system), the observer and the orbit of the selected satellite.
  */
+import { hubAvailable, hubUrl } from "../../assets/js/core/hub.js";
 import { SYSTEMS, glyph } from "./systems.js";
 
 const EARTH_RADIUS_KM = 6371;
@@ -26,16 +27,25 @@ function loadImage(url) {
   });
 }
 
+/** NASA forbids caching its images; JARVIS serves the same ones cacheable. Falls back to NASA. */
+async function loadEarth(hubPath, layer, date) {
+  const direct = gibsUrl(layer, date);
+  if (!await hubAvailable()) return loadImage(direct);
+  return loadImage(hubUrl(`/espacio/tierra/${hubPath}`)).catch(() => loadImage(direct));
+}
+
 /**
  * Yesterday's VIIRS true-color mosaic (today is still incomplete), with Blue Marble filling
  * the gaps: polar night and missing swaths come out black in VIIRS.
  */
 export async function buildTexture() {
-  const yesterday = new Date(Date.now() - 864e5).toISOString().slice(0, 10);
+  // 30 h back: the date changes at 06 UTC, when yesterday's last swaths are in. The image is
+  // cached for its whole day, so it must not be requested half done.
+  const yesterday = new Date(Date.now() - 30 * 36e5).toISOString().slice(0, 10);
   const [base, daily] = await Promise.allSettled([
     // Shaded relief + bathymetry: its ocean is light enough that gaps don't look like holes.
-    loadImage(gibsUrl("BlueMarble_ShadedRelief_Bathymetry")),
-    loadImage(gibsUrl("VIIRS_NOAA20_CorrectedReflectance_TrueColor", yesterday))
+    loadEarth("base", "BlueMarble_ShadedRelief_Bathymetry"),
+    loadEarth(`diaria?fecha=${yesterday}`, "VIIRS_NOAA20_CorrectedReflectance_TrueColor", yesterday)
   ]);
   if (base.status !== "fulfilled") return null;
   const canvas = document.createElement("canvas");

@@ -578,11 +578,11 @@ $("#layerSearch").addEventListener("input", filterLayers);
 async function loadMdm61() {
   const group = CATALOG[0].groups.find(item => item.dynamic === "mdm61");
   try {
-    // INEGI does not allow CORS on GetCapabilities: inside JARVIS it goes through its API (cached 6 h).
+    // INEGI does not allow CORS on GetCapabilities: inside JARVIS it goes through its API (cached 6 h, here too).
     const capabilitiesUrl = await hubAvailable()
       ? hubUrl("/inegi/mdm61/capacidades")
       : `${INEGI_MDM61_WMS}service=WMS&request=GetCapabilities&version=1.1.1`;
-    const response = await fetch(capabilitiesUrl, { cache: "no-store" });
+    const response = await fetch(capabilitiesUrl);
     if (!response.ok) throw new Error(`HTTP ${response.status}`);
     const xml = new DOMParser().parseFromString(await response.text(), "application/xml");
     if (xml.querySelector("parsererror")) throw new Error("GetCapabilities inválido");

@@ -40,6 +40,7 @@ Inventario de lo que cada herramienta debe seguir haciendo después de cualquier
 
 - [ ] **Visor de relieve** (pestaña por defecto): mapa de color del CEM; al pasar el mouse (o tocar, en móvil) muestra elevación y coordenadas; leyenda con min/max de la vista y la resolución usada. En CDMX el valor bajo el cursor coincide con la consulta puntual (**2229 m**).
 - [ ] El relieve calza con el mapa base a zoom amplio (p. ej. la costa del Golfo), no solo en CDMX; el agua queda transparente (sin dato).
+- [ ] Dentro de JARVIS, el relieve llega por `/api/inegi/cem/relieve` con `Content-Encoding: gzip`, y reabrir la misma vista no lo descarga. Si esa ruta falla, se pide directo a INEGI y el mapa se ve igual. Aplica también a ArMAPS (relieve recibido y perfil).
 - [ ] Selector de resolución (Auto/15…120) y opacidad; al mover/zoom se recarga (con "cargando" y cancelando la petición anterior).
 - [ ] **Carta 5 m**: en Cartas, "Ver esta carta de 5 m en el visor" (dentro de JARVIS) la pinta remapeada (envolvente con esquinas transparentes por el giro UTM); también se puede cargar un `_b.zip` local (solo BIL `_b`, no `_as`/`_gr`; sin JARVIS). "Volver al CEM nacional" regresa al WCS. Reabrir la misma carta no la vuelve a descargar. El modelo de terreno (MDT) también funciona. En iOS, el selector permite elegir el `.zip` (MIME en `accept`; probar en el iPhone).
 - [ ] **Mandar a ArMAPS** manda la vista WCS (bbox) o la carta (clave) al visor de ArMAPS.
@@ -54,7 +55,7 @@ Inventario de lo que cada herramienta debe seguir haciendo después de cualquier
 - [ ] Mapa Leaflet centrado en México (centro distinto en móvil) con escala métrica.
 - [ ] Mapas base: calles, claro, oscuro, satélite, topográfico, relieve.
 - [ ] Capas WMS de INEGI, CONABIO, NASA GIBS (WMS con fecha de ayer) y terrestris; capa WMTS de GIBS.
-- [ ] Catálogo dinámico de Mapa Digital v6.1 desde GetCapabilities (por `/api/inegi/mdm61/capacidades` dentro de JARVIS), con estado del servicio.
+- [ ] Catálogo dinámico de Mapa Digital v6.1 desde GetCapabilities (por `/api/inegi/mdm61/capacidades` dentro de JARVIS), con estado del servicio. Reabrir ArMAPS antes de 6 h no lo descarga otra vez.
 - [ ] Estado por capa: cargando / visible / sin respuesta (reintento a los 15 s).
 - [ ] Búsqueda de capas por nombre, fuente, grupo, tipo de servicio y palabras clave (sin acentos).
 - [ ] Búsqueda de lugares con Nominatim (México) y vuelo al resultado.
@@ -108,6 +109,7 @@ Inventario de lo que cada herramienta debe seguir haciendo después de cualquier
 - [ ] Pide la ubicación del dispositivo; con permiso muestra "Mi ubicación (±N m)". Sin permiso usa Chihuahua, Chihuahua y lo indica con el borde ámbar y el texto de "Sistemas".
 - [ ] El menú de ubicación cambia a "JARVIS (servidor)" (solo dentro de JARVIS) o a un punto tocado en el globo.
 - [ ] Los 4 sistemas se distinguen por forma, color y prefijo (● G, ▲ R, ◆ E, ■ C) en el globo, el cielo, los chips y las gráficas.
+- [ ] Dentro de JARVIS, las imágenes de la Tierra llegan por `/api/espacio/tierra/...` y no se descargan al reabrir; fuera de JARVIS llegan directo de la NASA.
 - [ ] Los filtros de sistema cambian el globo, el cielo, el DOP y el pronóstico.
 - [ ] La máscara (10°, 15° o 20°) cambia los visibles, el DOP y el pronóstico.
 - [ ] El deslizador mueve el globo, el cielo, el DOP y el cursor de las gráficas; "Ahora" vuelve al tiempo real.

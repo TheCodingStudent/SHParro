@@ -9,7 +9,11 @@
  *  - El GeoTIFF del WCS NO trae ModelTiepoint/ModelPixelScale, así que image.getBoundingBox()
  *    no es fiable: el mapeo pixel↔coordenada se hace con el bbox pedido (lo conocemos).
  *  - El valor nodata real es 32767 (no -32768); también se respeta getGDALNoData() si viene.
+ *  - INEGI manda el GeoTIFF sin comprimir (~4.4 bytes por pixel). Dentro de JARVIS se pide por
+ *    /api/inegi/cem/relieve, que lo comprime y deja que el navegador lo guarde.
  */
+
+import { hubAvailable, hubUrl } from "./hub.js";
 
 export const WCS_URL = "https://gaia.inegi.org.mx/geoserver/cem30_workespace/wcs";
 export const WCS_WORKSPACE = "cem30_workespace";
@@ -73,6 +77,19 @@ export function wcsCoverageUrl({ bbox3857, width, height, resolution }) {
   return `${WCS_URL}?${params}`;
 }
 
+/** Pide el GeoTIFF por JARVIS; sin JARVIS, o si su proxy falla, directo a INEGI. */
+async function requestDem({ bbox3857, width, height, resolution, signal }) {
+  const direct = wcsCoverageUrl({ bbox3857, width, height, resolution });
+  if (!await hubAvailable()) return fetch(direct, { signal });
+  const wcs = new URL(direct).searchParams;
+  const params = new URLSearchParams({
+    bbox: wcs.get("bbox"), ancho: wcs.get("width"), alto: wcs.get("height"),
+    resolucion: COVERAGES[resolution] ? resolution : 30
+  });
+  const response = await fetch(hubUrl(`/inegi/cem/relieve?${params}`), { signal }).catch(() => null);
+  return response?.ok ? response : fetch(direct, { signal });
+}
+
 /** Recorta un bbox 3857 [minX,minY,maxX,maxY] a la cobertura del CEM. Devuelve null si no se cruzan. */
 export function clampBbox3857(bbox) {
   const b = CEM_BOUNDS_3857;
@@ -90,8 +107,7 @@ export function clampBbox3857(bbox) {
  */
 export async function fetchDem({ bbox3857, width, height, resolution, signal }) {
   if (!window.GeoTIFF) throw new Error("No se pudo cargar la librería GeoTIFF; revisa la conexión.");
-  const url = wcsCoverageUrl({ bbox3857, width, height, resolution });
-  const response = await fetch(url, { signal });
+  const response = await requestDem({ bbox3857, width, height, resolution, signal });
   if (!response.ok) throw new Error(`INEGI respondió ${response.status}.`);
   const buffer = await response.arrayBuffer();
   // GeoServer puede responder 200 con un XML de error en vez de un TIFF.
