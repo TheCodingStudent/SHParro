@@ -23,7 +23,7 @@ const STYLE = `
   td.num{font-family:Consolas,monospace;text-align:right}
   .footer{display:flex;justify-content:space-between;margin-top:16px;color:#62656d;font-size:11px}
   .print{margin-top:20px;padding:8px 16px;border:0;border-radius:8px;background:#3f4aa0;color:#fff;font:inherit;cursor:pointer}
-  @media print{body{background:#fff}.page{padding:0}.print{display:none}@page{margin:12mm}}
+  @media print{body{background:#fff}.page{padding:0}.print{display:none}.table-wrap{overflow:visible}table{min-width:0;font-size:11px}th,td{padding:6px}td:first-child{white-space:nowrap}tr{break-inside:avoid}@page{size:landscape;margin:12mm}}
 `;
 
 /**
