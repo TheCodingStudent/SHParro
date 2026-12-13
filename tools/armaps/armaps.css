@@ -288,6 +288,10 @@ body { overflow: hidden; }
 .am-files__drop span { color: var(--text-3); }
 
 /* Popups de los archivos del usuario */
+/* Leaflet pinta el popup blanco fijo; sin esto el texto del tema oscuro no se lee. */
+.leaflet-container .leaflet-popup-content-wrapper,
+.leaflet-container .leaflet-popup-tip { background: var(--surface); color: var(--text); }
+.leaflet-container a.leaflet-popup-close-button { color: var(--text-2); }
 .am-pop { display: grid; gap: var(--sp-1); max-height: 260px; overflow: auto; }
 .am-pop__name { font-size: var(--fs-sm); }
 .am-pop__desc { color: var(--text-2); font-size: var(--fs-xs); white-space: pre-wrap; overflow-wrap: anywhere; }
@@ -552,7 +556,7 @@ button.am-control:not(.am-glass) { border: 0; background: transparent; }
 .am-sta__text--end { color: var(--accent-text); }
 .leaflet-tooltip.am-track-label { border-color: var(--accent); }
 .am-tool__field { display: flex; align-items: center; justify-content: space-between; gap: var(--sp-2); color: var(--text-2); font-size: var(--fs-xs); }
-.am-tool__hint--warn { color: var(--fair, var(--text-2)); }
+.am-tool__hint--warn { color: var(--warning); }
 
 /* Terrain profile panel (bottom) */
 .am-profile {
