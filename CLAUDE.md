@@ -60,7 +60,7 @@ El dueño consulta desde el teléfono, así que se cuida lo que se descarga. Lo 
 
 ## Comportamiento externo conocido
 
-- CelesTrak bloquea por un rato la IP (403) si se piden las mismas órbitas varias veces en 2 h. Al probar Cielo GNSS sin JARVIS, o reiniciando la API, no recargues muchas veces.
+- CelesTrak bloquea por un rato la IP (403) si se piden las mismas órbitas varias veces en 2 h. JARVIS guarda las órbitas en disco 6 h y espera tras un fallo; al probar Cielo GNSS sin JARVIS no recargues muchas veces.
 - INEGI bloquea por CORS tres servicios: la descarga del ZIP de TRANITRF, el catálogo de MDE por carta (`getF10KDescarga.do`) y el `GetCapabilities` del Mapa Digital v6.1. En JARVIS pasan por `/api/inegi/...`; fuera de él, las herramientas muestran el error de forma legible. TRANINV, la subida a TRANITRF, el WCS del CEM y los WMS de INEGI sí permiten CORS.
 - Cada registro del catálogo de cartas trae `url_descarga` (base) y `archivo` con las variantes (`|_b.zip,4.65 MB|_as.zip,…`); cada archivo es base + sufijo. Las claves 1:10,000 tienen 8 caracteres (`E14A39F2`).
 - Nominatim (búsqueda de lugares en ArMAPS) solo se consulta al enviar la búsqueda, por su política de uso.
